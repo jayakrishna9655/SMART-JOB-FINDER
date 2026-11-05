@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Job Finder — Dashboard</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #06b6d4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+        }
+
+        .header-title h1 {
+            font-size: 26px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        button, .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        button:hover, .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--card-border);
+        }
+
+        /* Metrics grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .metric-card .title {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .metric-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
+        .metric-card.qualified .value { color: var(--success); }
+        .metric-card.review .value { color: var(--warning); }
+        .metric-card.rejected .value { color: var(--danger); }
+        .metric-card.fresh .value { color: var(--info); }
+
+        /* Meta status banner */
+        .meta-banner {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .meta-banner strong {
+            color: var(--text-main);
+        }
+
+        /* Filter bar */
+        .filter-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 24px;
+        }
+
+        .filter-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 170px;
+            flex: 1;
+        }
+
+        label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        input, select {
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+            color: white;
+            padding: 9px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        /* Table */
+        .table-container {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #162032;
+            padding: 14px 16px;
+            color: var(--text-muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--card-border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--card-border);
+            color: var(--text-main);
+            vertical-align: middle;
+        }
+
+        tr:hover td {
+            background: #253347;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-QUALIFIED { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+        .badge-NEAR_MISS { background: rgba(59, 130, 246, 0.2); color: #3b82f6; border: 1px solid #3b82f6; }
+        .badge-NEEDS_MANUAL_REVIEW { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid #f59e0b; }
+        .badge-NOT_QUALIFIED { background: rgba(148, 163, 184, 0.2); color: #94a3b8; border: 1px solid #64748b; }
+        .badge-REJECTED { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+
+        .score-pill {
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .score-high { color: var(--success); }
+        .score-mid { color: var(--warning); }
+        .score-low { color: var(--danger); }
+
+        .link-btn {
+            color: #60a5fa;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .link-btn:hover {
+            text-decoration: underline;
+        }
+
+        /* Modal styling */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            margin: 8% auto;
+            padding: 24px;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            width: 70%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close-btn {
+            float: right;
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .close-btn:hover { color: #fff; }
+
+        pre {
+            background: #0f172a;
+            padding: 16px;
+            border-radius: 6px;
+            color: #e2e8f0;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header>
+        <div class="header-title">
+            <h1>Smart Job Finder</h1>
+            <p>Automated Personal Job Discovery, Resume Matching & Tracking Monolith</p>
+        </div>
+        <div class="header-actions">
+            <!-- Upload resume form -->
+            <form id="uploadForm" enctype="multipart/form-data" style="display:inline;">
+                <input type="file" id="resumeFileInput" name="file" accept=".pdf,.docx" style="display:none;" onchange="handleResumeUpload(event)">
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('resumeFileInput').click()">📄 Upload Resume</button>
+            </form>
+            <button type="button" class="btn btn-outline" id="recoverBtn" onclick="recoverPendingJobs()">🔁 Retry Jobs Without Description</button>
+            <button type="button" id="scanBtn" onclick="triggerManualScan()">⚡ Run Scan Now</button>
+        </div>
+    </header>
+
+    <!-- Meta Status Banner -->
+    <div class="meta-banner">
+        <div>Active Resume: <strong th:text="${currentResumeFile}">Resume.pdf</strong> (Experience: <strong th:text="${candidateExp}">1.5</strong> yrs)</div>
+        <div>Jobs Waiting for a Description: <strong th:text="${jobsAwaitingDescription}">0</strong></div>
+        <div>Next Automated Scan: <strong th:text="${nextScan}">08:00 AM / 08:00 PM</strong></div>
+        <div>Last Scan: <strong th:text="${lastScan != null ? #temporals.format(lastScan.startedAt, 'dd-MM-yyyy HH:mm:ss') : 'Never'}">Never</strong></div>
+        <div th:if="${lastScan != null and lastScan.errorMessage != null}" style="color: #b42318; white-space: pre-line;">Last Scan Problems: <strong th:text="${lastScan.errorMessage}">Error</strong></div>
+    </div>
+
+    <!-- Metrics Cards Grid -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="title">Total Discovered</div>
+            <div class="value" th:text="${totalDiscovered}">0</div>
+        </div>
+        <div class="metric-card fresh">
+            <div class="title">Posted &lt; 24h</div>
+            <div class="value" th:text="${postedWithin24h}">0</div>
+        </div>
+        <div class="metric-card qualified">
+            <div class="title">Qualified (≥ 90%)</div>
+            <div class="value" th:text="${jobsQualified}">0</div>
+        </div>
+        <div class="metric-card fresh">
+            <div class="title">Near Misses</div>
+            <div class="value" th:text="${jobsNearMiss}">0</div>
+        </div>
+        <div class="metric-card review">
+            <div class="title">Manual Review</div>
+            <div class="value" th:text="${jobsManualReview}">0</div>
+        </div>
+        <div class="metric-card rejected">
+            <div class="title">Rejected / Below 90%</div>
+            <div class="value" th:text="${jobsRejected}">0</div>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="filter-card">
+        <form class="filter-form" method="get" action="/dashboard">
+            <div class="form-group">
+                <label for="status">Match Status</label>
+                <select id="status" name="status">
+                    <option value="ALL" th:selected="${statusFilter == 'ALL'}">All Statuses</option>
+                    <option value="QUALIFIED" th:selected="${statusFilter == 'QUALIFIED'}">Qualified (≥ 90%)</option>
+                    <option value="NEAR_MISS" th:selected="${statusFilter == 'NEAR_MISS'}">Near Miss</option>
+                    <option value="NEEDS_MANUAL_REVIEW" th:selected="${statusFilter == 'NEEDS_MANUAL_REVIEW'}">Needs Manual Review</option>
+                    <option value="NOT_QUALIFIED" th:selected="${statusFilter == 'NOT_QUALIFIED'}">Not Qualified</option>
+                    <option value="REJECTED" th:selected="${statusFilter == 'REJECTED'}">Rejected</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="minScore">Min Score (%)</label>
+                <input type="number" id="minScore" name="minScore" min="0" max="100" placeholder="e.g. 90" th:value="${minScoreFilter}">
+            </div>
+            <div class="form-group">
+                <label for="company">Company</label>
+                <input type="text" id="company" name="company" placeholder="e.g. ABC Tech" th:value="${companyFilter}">
+            </div>
+            <div class="form-group">
+                <label for="location">Location</label>
+                <input type="text" id="location" name="location" placeholder="e.g. Chennai" th:value="${locationFilter}">
+            </div>
+            <div>
+                <button type="submit" class="btn">Filter</button>
+                <a href="/dashboard" class="btn btn-outline" style="margin-left: 8px;">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Job Postings Table -->
+    <div class="table-container">
+        <table>
+            <thead>
+            <tr>
+                <th>Score</th>
+                <th>Status</th>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Location</th>
+                <th>Experience</th>
+                <th>Source</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(jobs)}">
+                <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                    No job postings found matching criteria.
+                </td>
+            </tr>
+            <tr th:each="job : ${jobs}">
+                <td>
+                    <span class="score-pill" th:if="${job.descriptionStatus.name() == 'DESCRIPTION_AVAILABLE'}"
+                          th:classappend="${job.matchScore >= 90} ? 'score-high' : (${job.matchScore >= 75} ? 'score-mid' : 'score-low')"
+                          th:text="${#numbers.formatDecimal(job.matchScore, 1, 0) + '%'}">92%</span>
+                    <span class="score-pill score-low" th:unless="${job.descriptionStatus.name() == 'DESCRIPTION_AVAILABLE'}">Not scored</span>
+                </td>
+                <td>
+                    <span class="badge" th:classappend="'badge-' + ${job.matchStatus}" th:text="${job.matchStatus}">QUALIFIED</span>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;"
+                         th:text="${job.descriptionStatus.name() == 'DESCRIPTION_AVAILABLE'} ? ('Description: ' + ${job.descriptionSource != null ? job.descriptionSource : 'stored'}) : ('Description: ' + ${job.descriptionStatus})">Description: GREENHOUSE</div>
+                </td>
+                <td>
+                    <strong th:text="${job.title}">Java Backend Developer</strong>
+                </td>
+                <td th:text="${job.company}">ABC Technologies</td>
+                <td th:text="${job.location}">Chennai</td>
+                <td th:text="${job.experienceRequired != null ? job.experienceRequired : 'N/A'}">1-3 Years</td>
+                <td th:text="${job.source}">LinkedIn Email</td>
+                <td>
+                    <a th:href="${job.originalUrl}" target="_blank" class="link-btn">View URL ↗</a>
+                    <button type="button" class="btn-outline" style="padding: 4px 8px; font-size: 11px; margin-left: 6px;"
+                            th:attr="data-explanation=${job.matchExplanation}"
+                            onclick="showExplanation(this.getAttribute('data-explanation'))">Details</button>
+                    <button type="button" class="btn-outline" style="padding: 4px 8px; font-size: 11px; margin-left: 6px;"
+                            th:if="${job.descriptionStatus.name() != 'DESCRIPTION_AVAILABLE' and job.matchStatus.name() != 'REJECTED'}"
+                            th:attr="data-job-id=${job.id},data-job-title=${job.title + ' at ' + job.company}"
+                            onclick="openDescriptionForm(this.getAttribute('data-job-id'), this.getAttribute('data-job-title'))">Add Description</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal for Match Explanation -->
+<div id="explanationModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <h3 style="margin-bottom: 12px;">Match Evaluation & Score Breakdown</h3>
+        <pre id="modalExplanationContent">Loading...</pre>
+    </div>
+</div>
+
+<!-- Modal for pasting a job description -->
+<div id="descriptionModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeDescriptionForm()">&times;</span>
+        <h3 style="margin-bottom: 4px;">Add the Full Job Description</h3>
+        <p id="descriptionJobTitle" style="margin-bottom: 12px; color: var(--text-muted);"></p>
+        <p style="margin-bottom: 12px; font-size: 13px;">Open the job's page yourself, copy the whole description and paste it here. The job is then scored again.</p>
+        <input type="hidden" id="descriptionJobId">
+        <textarea id="descriptionText" rows="12" style="width: 100%; box-sizing: border-box;" placeholder="Paste the complete job description"></textarea>
+        <div style="margin-top: 8px;">
+            <label>Copied from (optional): <input type="url" id="descriptionSourceUrl" style="width: 60%;" placeholder="https://..."></label>
+        </div>
+        <div style="margin-top: 8px;">
+            <label>Posted on (optional, as shown on the job page): <input type="date" id="descriptionPostedAt"></label>
+        </div>
+        <button type="button" id="descriptionSaveBtn" style="margin-top: 12px;" onclick="saveDescription()">Save and Score</button>
+    </div>
+</div>
+
+<script>
+    function openDescriptionForm(jobId, title) {
+        document.getElementById('descriptionJobId').value = jobId;
+        document.getElementById('descriptionJobTitle').innerText = title || '';
+        document.getElementById('descriptionText').value = '';
+        document.getElementById('descriptionSourceUrl').value = '';
+        document.getElementById('descriptionPostedAt').value = '';
+        document.getElementById('descriptionModal').style.display = 'block';
+    }
+
+    function closeDescriptionForm() {
+        document.getElementById('descriptionModal').style.display = 'none';
+    }
+
+    function saveDescription() {
+        const jobId = document.getElementById('descriptionJobId').value;
+        const btn = document.getElementById('descriptionSaveBtn');
+        btn.disabled = true;
+        fetch('/api/jobs/' + encodeURIComponent(jobId) + '/description', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                description: document.getElementById('descriptionText').value,
+                sourceUrl: document.getElementById('descriptionSourceUrl').value,
+                postedAt: document.getElementById('descriptionPostedAt').value
+            })
+        })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message || 'Saved.');
+                if (data.success) {
+                    window.location.reload();
+                } else {
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                alert('Could not save: ' + err);
+                btn.disabled = false;
+            });
+    }
+
+    function recoverPendingJobs() {
+        const btn = document.getElementById('recoverBtn');
+        btn.disabled = true;
+        fetch('/api/jobs/recover', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message || 'Done.');
+                window.location.reload();
+            })
+            .catch(err => {
+                alert('Retry failed: ' + err);
+                btn.disabled = false;
+            });
+    }
+
+    function showExplanation(text) {
+        document.getElementById('modalExplanationContent').innerText = text || 'No breakdown recorded.';
+        document.getElementById('explanationModal').style.display = 'block';
+    }
+
+    function closeModal() {
+        document.getElementById('explanationModal').style.display = 'none';
+    }
+
+    window.onclick = function(event) {
+        for (const id of ['explanationModal', 'descriptionModal']) {
+            const modal = document.getElementById(id);
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+    };
+
+    function triggerManualScan() {
+        const btn = document.getElementById('scanBtn');
+        btn.disabled = true;
+        btn.innerText = 'Scanning...';
+
+        fetch('/api/scan/run', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message || 'Scan completed!');
+                window.location.reload();
+            })
+            .catch(err => {
+                alert('Scan failed: ' + err);
+                btn.disabled = false;
+                btn.innerText = '⚡ Run Scan Now';
+            });
+    }
+
+    function handleResumeUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        fetch('/api/resume/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('Resume uploaded successfully! Version ' + data.version + ' with ' + data.skillsExtractedCount + ' skills extracted.');
+                window.location.reload();
+            } else {
+                alert('Upload error: ' + data.message);
+            }
+        })
+        .catch(err => alert('Upload failed: ' + err));
+    }
+</script>
+</body>
+</html>
+

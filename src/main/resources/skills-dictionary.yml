@@ -1,0 +1,325 @@
+skills:
+  # Core Backend
+  - name: "Java"
+    category: "CORE_BACKEND"
+    core: true
+    weight: 10
+    synonyms:
+      - "java"
+      - "core java"
+      - "java 8"
+      - "java 11"
+      - "java 17"
+      - "java 21"
+      - "java se"
+      - "j2se"
+
+  - name: "OOP"
+    category: "CORE_BACKEND"
+    core: true
+    weight: 5
+    synonyms:
+      - "oop"
+      - "oops"
+      - "object oriented"
+      - "object-oriented programming"
+
+  # Frameworks & Backend
+  - name: "Spring Boot"
+    category: "FRAMEWORK"
+    core: true
+    weight: 10
+    synonyms:
+      - "spring boot"
+      - "springboot"
+      - "spring-boot"
+      - "spring boot 3"
+      - "spring boot 2"
+
+  - name: "Spring Framework"
+    category: "FRAMEWORK"
+    core: true
+    weight: 5
+    synonyms:
+      - "spring framework"
+      - "spring core"
+      - "spring"
+
+  - name: "Spring MVC"
+    category: "FRAMEWORK"
+    core: false
+    weight: 5
+    synonyms:
+      - "spring mvc"
+      - "spring-mvc"
+
+  - name: "REST APIs"
+    category: "ARCHITECTURE"
+    core: true
+    weight: 8
+    synonyms:
+      - "rest apis"
+      - "rest api"
+      - "restful"
+      - "restful apis"
+      - "restful api"
+      - "restful web services"
+      - "rest services"
+
+  - name: "Microservices"
+    category: "ARCHITECTURE"
+    core: true
+    weight: 8
+    synonyms:
+      - "microservices"
+      - "microservice"
+      - "micro-services"
+      - "microservices architecture"
+
+  # Persistence & Database
+  - name: "Spring Data JPA"
+    category: "DATABASE"
+    core: true
+    weight: 7
+    synonyms:
+      - "spring data jpa"
+      - "spring jpa"
+      - "spring data"
+      - "jpa"
+
+  - name: "Hibernate"
+    category: "DATABASE"
+    core: true
+    weight: 7
+    synonyms:
+      - "hibernate"
+      - "hibernate orm"
+      - "orm"
+
+  - name: "MySQL"
+    category: "DATABASE"
+    core: true
+    weight: 7
+    synonyms:
+      - "mysql"
+      - "my-sql"
+
+  - name: "SQL"
+    category: "DATABASE"
+    core: true
+    weight: 5
+    synonyms:
+      - "sql"
+      - "rdbms"
+      - "relational database"
+
+  # Security
+  - name: "Spring Security"
+    category: "SECURITY"
+    core: true
+    weight: 6
+    synonyms:
+      - "spring security"
+      - "spring-security"
+
+  - name: "JWT"
+    category: "SECURITY"
+    core: true
+    weight: 5
+    synonyms:
+      - "jwt"
+      - "json web token"
+      - "json web tokens"
+
+  # Additional & DevOps
+  - name: "Git"
+    category: "TOOLS"
+    core: false
+    weight: 4
+    synonyms:
+      - "git"
+      - "github"
+      - "gitlab"
+      - "bitbucket"
+
+  - name: "Maven"
+    category: "TOOLS"
+    core: false
+    weight: 4
+    synonyms:
+      - "maven"
+      - "apache maven"
+
+  - name: "Docker"
+    category: "DEVOPS"
+    core: false
+    weight: 5
+    synonyms:
+      - "docker"
+      - "dockerfile"
+      - "docker container"
+      - "containers"
+
+  - name: "AWS"
+    category: "CLOUD"
+    core: false
+    weight: 5
+    synonyms:
+      - "aws"
+      - "amazon web services"
+      - "ec2"
+      - "s3"
+
+  - name: "JUnit"
+    category: "TESTING"
+    core: false
+    weight: 4
+    synonyms:
+      - "junit"
+      - "junit 5"
+      - "junit5"
+      - "junit 4"
+
+  - name: "Mockito"
+    category: "TESTING"
+    core: false
+    weight: 4
+    synonyms:
+      - "mockito"
+
+  - name: "OpenFeign"
+    category: "FRAMEWORK"
+    core: false
+    weight: 4
+    synonyms:
+      - "openfeign"
+      - "feign"
+      - "spring cloud openfeign"
+
+  - name: "Spring Cloud"
+    category: "FRAMEWORK"
+    core: false
+    weight: 5
+    synonyms:
+      - "spring cloud"
+      - "eureka"
+      - "api gateway"
+
+  # Other commonly required tools
+  - name: "Apache Kafka"
+    category: "MESSAGING"
+    core: false
+    weight: 5
+    synonyms:
+      - "kafka"
+      - "apache kafka"
+
+  - name: "RabbitMQ"
+    category: "MESSAGING"
+    core: false
+    weight: 5
+    synonyms:
+      - "rabbitmq"
+      - "rabbit mq"
+
+  - name: "Redis"
+    category: "DATABASE"
+    core: false
+    weight: 5
+    synonyms:
+      - "redis"
+
+  - name: "PostgreSQL"
+    category: "DATABASE"
+    core: false
+    weight: 5
+    synonyms:
+      - "postgresql"
+      - "postgres"
+
+  - name: "Oracle Database"
+    category: "DATABASE"
+    core: false
+    weight: 5
+    synonyms:
+      - "oracle"
+      - "oracle db"
+      - "pl/sql"
+
+  - name: "MongoDB"
+    category: "DATABASE"
+    core: false
+    weight: 5
+    synonyms:
+      - "mongodb"
+      - "mongo db"
+
+  - name: "Kubernetes"
+    category: "DEVOPS"
+    core: false
+    weight: 5
+    synonyms:
+      - "kubernetes"
+      - "k8s"
+
+  - name: "Jenkins"
+    category: "DEVOPS"
+    core: false
+    weight: 5
+    synonyms:
+      - "jenkins"
+
+  - name: "CI/CD"
+    category: "DEVOPS"
+    core: false
+    weight: 5
+    synonyms:
+      - "ci/cd"
+      - "cicd"
+      - "continuous integration"
+
+  - name: "Azure"
+    category: "DEVOPS"
+    core: false
+    weight: 5
+    synonyms:
+      - "azure"
+
+  - name: "GCP"
+    category: "DEVOPS"
+    core: false
+    weight: 5
+    synonyms:
+      - "gcp"
+      - "google cloud"
+
+  - name: "Angular"
+    category: "FRONTEND"
+    core: false
+    weight: 5
+    synonyms:
+      - "angular"
+      - "angularjs"
+
+  - name: "React"
+    category: "FRONTEND"
+    core: false
+    weight: 5
+    synonyms:
+      - "react"
+      - "reactjs"
+      - "react.js"
+
+  - name: "JavaScript"
+    category: "FRONTEND"
+    core: false
+    weight: 5
+    synonyms:
+      - "javascript"
+
+  - name: "TypeScript"
+    category: "FRONTEND"
+    core: false
+    weight: 5
+    synonyms:
+      - "typescript"

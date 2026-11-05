@@ -1,0 +1,149 @@
+server:
+  port: ${PORT:8080}
+  # Only this PC can reach the app: it has no login. See .env.example before changing this.
+  address: ${SERVER_ADDRESS:127.0.0.1}
+
+spring:
+  application:
+    name: smart-job-finder
+
+  config:
+    import: "optional:file:.env[.properties]"
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/smart_job_finder?useSSL=false&serverTimezone=Asia/Kolkata&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: ${DB_DRIVER:com.mysql.cj.jdbc.Driver}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+jobfinder:
+  schedule:
+    enabled: ${SCHEDULE_ENABLED:true}
+    cron: "${SCHEDULE_CRON:0 0 8,20 * * *}"
+    timezone: "${SCHEDULE_TIMEZONE:Asia/Kolkata}"
+    catch-up-hours: ${SCHEDULE_CATCH_UP_HOURS:12}
+
+  matching:
+    minimum-score: ${MINIMUM_MATCH_SCORE:90}
+    near-miss-score: ${NEAR_MISS_SCORE:75}
+    weights:
+      technical-skills: 45
+      role-alignment: 20
+      experience-alignment: 15
+      responsibilities: 10
+      location-compatibility: 5
+      work-schedule: 5
+
+  freshness:
+    max-age-hours: ${MAX_JOB_AGE_HOURS:72}
+
+  candidate:
+    name: "Candidate"
+    experience-years: 1.5
+    preferred-locations:
+      - "Chennai"
+      - "Hybrid Chennai"
+      - "Remote India"
+    target-roles:
+      - "Java Developer"
+      - "Java Backend Developer"
+      - "Spring Boot Developer"
+      - "Java Software Engineer"
+      - "Java Full Stack Developer"
+      - "Backend Software Engineer"
+      - "Junior Java Developer"
+      - "Associate Software Engineer – Java"
+      - "Software Engineer – Java"
+    core-technologies:
+      - "Java"
+      - "Core Java"
+      - "OOP"
+      - "Spring Boot"
+      - "Spring Framework"
+      - "Spring MVC"
+      - "REST APIs"
+      - "Microservices"
+      - "Spring Data JPA"
+      - "Hibernate"
+      - "MySQL"
+      - "SQL"
+      - "Spring Security"
+      - "JWT"
+    additional-technologies:
+      - "Git"
+      - "Maven"
+      - "Docker"
+      - "AWS"
+      - "JUnit"
+      - "Mockito"
+      - "OpenFeign"
+      - "Spring Cloud"
+
+  salary:
+    target-monthly-in-hand: 40000
+    hard-filter: false
+
+  output:
+    directory: "./output"
+    matched-file: "./output/matched_jobs.txt"
+    manual-review-file: "./output/manual_review_jobs.txt"
+    csv-file: "./output/all_scanned_jobs.csv"
+    summary-file: "./output/scan_summary.txt"
+    near-miss-file: "./output/near_miss_jobs.txt"
+
+  storage:
+    resume-upload-dir: "./data/resume"
+
+  greenhouse:
+    enabled: ${GREENHOUSE_ENABLED:true}
+    boards: "${GREENHOUSE_BOARDS:}"
+
+  lever:
+    enabled: ${LEVER_ENABLED:true}
+    sites: "${LEVER_SITES:}"
+
+  telegram:
+    bot-token: "${TELEGRAM_BOT_TOKEN:}"
+    chat-id: "${TELEGRAM_CHAT_ID:}"
+
+  gmail:
+    credentials-path: "${GMAIL_CREDENTIALS_PATH:./credentials/credentials.json}"
+    tokens-dir: "${GMAIL_TOKENS_DIR:./credentials/tokens}"
+    application-name: "SmartJobFinder"
+    # Gmail allows about 6000 quota units per minute per user, and a full message read costs about 60
+    rate-limit:
+      enabled: ${GMAIL_RATE_LIMIT_ENABLED:true}
+      minimum-interval-ms: ${GMAIL_MIN_INTERVAL_MS:1200}
+      max-messages-per-minute: ${GMAIL_MAX_MESSAGES_PER_MINUTE:50}
+      cooldown-seconds: ${GMAIL_QUOTA_COOLDOWN_SECONDS:60}
+      full-message-quota-units: 60
+      list-quota-units: 5
+
+logging:
+  level:
+    root: INFO
+    com.smartjobfinder: DEBUG
+    org.springframework.web: INFO
+    org.hibernate: WARN
+  file:
+    name: logs/application.log
+

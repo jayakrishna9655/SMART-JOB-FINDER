@@ -1,0 +1,44 @@
+2026-11-02 11:38:48.155 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 11:38:48.700 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 12:03:30.067 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 12:03:30.950 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 15:35:34.128 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 15:35:34.774 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 15:39:25.924 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 15:39:26.221 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 15:42:58.158 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 15:42:58.452 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 15:59:58.635 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 15:59:59.128 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 16:01:45.497 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 16:01:45.955 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 16:03:21.977 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 16:03:22.516 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 16:06:42.215 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 16:06:42.621 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 16:08:52.063 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID email-1 ('') gave no jobs and will be read again next scan.
+2026-11-02 16:08:52.384 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 16:47:02.837 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs and will be read again next scan.
+2026-11-02 16:47:02.845 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs and will be read again next scan.
+2026-11-02 16:47:02.846 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs again and is no longer read.
+2026-11-02 16:47:03.290 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 16:48:34.600 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs and will be read again next scan.
+2026-11-02 16:48:34.601 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs and will be read again next scan.
+2026-11-02 16:48:34.603 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs again and is no longer read.
+2026-11-02 16:48:34.900 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 16:50:37.814 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs and will be read again next scan.
+2026-11-02 16:50:37.816 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs and will be read again next scan.
+2026-11-02 16:50:37.818 [main] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID empty ('') gave no jobs again and is no longer read.
+2026-11-02 16:50:38.105 [main] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 0 links, 0 job links. Link shapes: []
+2026-11-02 18:08:37.614 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 9 links, 0 job links. Link shapes: [https://www.linkedin.com/comm/feed/, https://in.linkedin.com/comm/in/jayakrishna-t-435789342, https://www.linkedin.com/comm/jobs/search, https://www.linkedin.com/help/linkedin/answer/4788, https://www.linkedin.com/help/linkedin/answer/67]
+2026-11-02 18:08:37.620 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID 19b05a884fade007 ('We‘ve turned off your job alert for Javascript Developer in Chennai, Tamil Nadu, India') gave no jobs and will be read again next scan.
+2026-11-02 18:09:19.894 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 10 links, 0 job links. Link shapes: [https://www.linkedin.com/comm/feed/, https://in.linkedin.com/comm/in/jayakrishna-t-435789342, https://www.linkedin.com/comm/jobs/search, https://www.linkedin.com/help/linkedin/answer/4788, https://www.linkedin.com/comm/jobs/alerts, https://www.linkedin.com/help/linkedin/answer/67]
+2026-11-02 18:09:19.902 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID 19abd8f4964d98d8 ('JAYAKRISHNA, want to continue receiving job alerts for Javascript Developer in Chennai, Tamil Nadu, India?') gave no jobs and will be read again next scan.
+2026-11-02 18:10:46.840 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 9 links, 0 job links. Link shapes: [https://www.linkedin.com/comm/feed/, https://in.linkedin.com/comm/in/jayakrishna-t-435789342, https://www.linkedin.com/comm/jobs/search, https://www.linkedin.com/help/linkedin/answer/4788, https://www.linkedin.com/help/linkedin/answer/67]
+2026-11-02 18:10:46.848 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID 19a2cef6a68dc13c ('We‘ve turned off your job alert for Angular in Chennai, Tamil Nadu, India') gave no jobs and will be read again next scan.
+2026-11-02 18:11:46.052 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 10 links, 0 job links. Link shapes: [https://www.linkedin.com/comm/feed/, https://in.linkedin.com/comm/in/jayakrishna-t-435789342, https://www.linkedin.com/comm/jobs/search, https://www.linkedin.com/help/linkedin/answer/4788, https://www.linkedin.com/comm/jobs/alerts, https://www.linkedin.com/help/linkedin/answer/67]
+2026-11-02 18:11:46.060 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID 199e4d6c6cb55e29 ('JAYAKRISHNA, want to continue receiving job alerts for Angular in Chennai, Tamil Nadu, India?') gave no jobs and will be read again next scan.
+2026-11-02 18:12:17.413 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 9 links, 0 job links. Link shapes: [https://www.linkedin.com/comm/feed/, https://in.linkedin.com/comm/in/jayakrishna-t-435789342, https://www.linkedin.com/comm/jobs/search, https://www.linkedin.com/help/linkedin/answer/4788, https://www.linkedin.com/help/linkedin/answer/67]
+2026-11-02 18:12:17.421 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID 199b67d1b492f3fa ('We‘ve turned off your job alert for Frontend Developer in Chennai, Tamil Nadu, India') gave no jobs and will be read again next scan.
+2026-11-02 18:12:25.840 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailParser - No jobs found in LinkedIn email: 9 links, 0 job links. Link shapes: [https://www.linkedin.com/comm/feed/, https://in.linkedin.com/comm/in/jayakrishna-t-435789342, https://www.linkedin.com/comm/jobs/search, https://www.linkedin.com/help/linkedin/answer/4788, https://www.linkedin.com/help/linkedin/answer/67]
+2026-11-02 18:12:25.843 [http-nio-127.0.0.1-8080-exec-5] WARN  c.s.i.gmail.LinkedInEmailJobSource - Email ID 199b1570e8d188f6 ('We‘ve turned off your job alert for Software Engineer in Chennai, Tamil Nadu, India') gave no jobs and will be read again next scan.
