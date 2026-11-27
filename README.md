@@ -6,7 +6,7 @@
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F)
 ![MySQL 8](https://img.shields.io/badge/MySQL-8-4479A1)
 ![Flyway](https://img.shields.io/badge/Flyway-V1%E2%80%93V10-CC0200)
-![Tests](https://img.shields.io/badge/tests-243%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-203%20passing-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6)
 
 Smart Job Finder reads your LinkedIn job alert emails through the official Gmail API. It then finds each job's full description on the company's public job board and scores every job against your resume with a transparent rule-based engine. The jobs worth applying to are saved to a database, a dashboard and plain text files.
@@ -319,7 +319,7 @@ All files are written to `output\`, which is git-ignored.
 | `all_scanned_jobs.csv` | Every scanned job and its result |
 | `scan_summary.txt` | The latest scan's counts and status, written atomically |
 
-The job files are append-only and laid out for Windows Notepad.
+The job text files are laid out for Windows Notepad and kept synchronized with the database: stale manual-review entries are removed when a job's status changes, qualified jobs are preserved without duplicates, and `all_scanned_jobs.csv` is read and updated atomically via OpenCSV.
 
 ---
 
@@ -354,7 +354,7 @@ Table-by-table details are in [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md)
 - **One scan at a time:** an in-memory lock prevents overlapping scans.
 - **Interrupted scans are repaired:**
   - A running scan writes a heartbeat every 60 seconds.
-  - At startup, a single conditional update marks scans with no heartbeat for over 10 minutes as `INTERRUPTED`. Active scans are never touched.
+  - At startup and before new scans, conditional updates mark scans with no heartbeat for over 5 minutes (`STALE_SCAN_TIMEOUT_MINUTES`) as `INTERRUPTED`. Active scans are never touched.
 - **Failures are recorded:** even JVM errors such as `OutOfMemoryError` are saved as `FAILED` before being rethrown. The scan lock is always released.
 - **Byte-safe notes:** scan notes are cut by UTF-8 byte length, with headroom below MySQL's `TEXT` limit, and never split a character.
 - **Long URLs:** URLs are stored complete, with a hash index for fast duplicate checks.
@@ -369,7 +369,7 @@ Table-by-table details are in [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md)
 mvn clean verify
 ```
 
-There are **243 tests in 36 test classes**. They run on H2 in MySQL mode, with mocked Gmail and fake job boards, so they need no credentials, MySQL or network access. They never read your `.env`.
+There are **203 tests in 36 test classes**. They run on H2 in MySQL mode, with mocked Gmail and fake job boards, so they need no credentials, MySQL or network access. They never read your `.env`.
 
 | Area | Examples |
 |---|---|
@@ -408,12 +408,12 @@ smart-job-finder/
 │   ├── repository/              # Spring Data JPA repositories
 │   ├── scheduler/               # JobScanScheduler and catch-up scan
 │   ├── service/
-│   │   ├── job/                 # ScanExecutionService, ScanHeartbeat, StaleScanRecovery, deduplication, reprocessing
+│   │   ├── job/                 # ScanExecutionService, StaleScanRecoveryService, ScanRunNotes, deduplication, reprocessing
 │   │   ├── matching/            # MandatoryGatesChecker, MatchScoringEngine, explanations, freshness
 │   │   ├── notification/        # TelegramNotifier
 │   │   ├── resume/              # PDF and DOCX parsers, SkillDictionary, profiles
 │   │   └── storage/             # JobStorageService, OutputFileService
-│   └── util/                    # URL normalization, HTML text, UTF-8 truncation, experience parsing
+│   └── util/                    # URL normalization, HTML text, experience parsing, job sections
 ├── src/main/java/db/migration/  # V7_1 Java migration
 ├── src/main/resources/
 │   ├── application.yml          # Settings and defaults

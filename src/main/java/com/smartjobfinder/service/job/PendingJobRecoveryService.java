@@ -72,6 +72,13 @@ public class PendingJobRecoveryService {
         this.properties = properties;
     }
 
+    public StoredJobCounts storedJobCounts() {
+        return new StoredJobCounts(
+                (int) jobPostingRepository.count(),
+                (int) jobPostingRepository.countByDescriptionStatusNotAndMatchStatusNot(
+                        DescriptionStatus.DESCRIPTION_AVAILABLE, MatchStatus.REJECTED));
+    }
+
     /** The resume's skills, or the configured skills when no resume is uploaded. */
     public List<ResumeSkill> candidateSkills(ResumeProfile activeProfile) {
         List<ResumeSkill> skills = activeProfile != null ? resumeProfileService.getActiveSkills() : List.of();
@@ -92,10 +99,17 @@ public class PendingJobRecoveryService {
     public RecoverySummary recoverPendingJobs() {
         enrichmentService.startScan();
         ResumeProfile profile = resumeProfileService.getActiveProfile().orElse(null);
-        RecoverySummary summary = recoverPendingJobs(null, profile, candidateSkills(profile),
-                LocalDateTime.now(ZONE_KOLKATA), Set.of());
-        telegramNotifier.notifyNewMatches(summary.newMatches());
-        return summary;
+        outputFileService.beginBatch();
+        try {
+            RecoverySummary summary = recoverPendingJobs(null, profile, candidateSkills(profile),
+                    LocalDateTime.now(ZONE_KOLKATA), Set.of());
+            outputFileService.endBatch();
+            telegramNotifier.notifyNewMatches(summary.newMatches());
+            return summary;
+        } catch (RuntimeException e) {
+            outputFileService.endBatch();
+            throw e;
+        }
     }
 
     /**
@@ -183,6 +197,9 @@ public class PendingJobRecoveryService {
         dto.setDescriptionStatus(DescriptionStatus.DESCRIPTION_AVAILABLE);
         dto.setDescriptionSource(DescriptionSource.MANUAL);
         dto.setDescriptionSourceUrl(sourceUrl != null && !sourceUrl.isBlank() ? sourceUrl.trim() : job.getOriginalUrl());
+        dto.setDescriptionSourcePostingId(null);
+        dto.setDescriptionRetrievedAt(LocalDateTime.now(ZONE_KOLKATA));
+        dto.setDescriptionMatchEvidence("pasted on the dashboard");
         if (postedAt != null) {
             dto.setPostedAt(postedAt);
             dto.setPostedAtSource(PostedDateSource.MANUAL);
@@ -200,5 +217,8 @@ public class PendingJobRecoveryService {
             telegramNotifier.notifyNewMatches(List.of(saved));
         }
         return saved;
+    }
+
+    public record StoredJobCounts(int total, int awaitingDescription) {
     }
 }

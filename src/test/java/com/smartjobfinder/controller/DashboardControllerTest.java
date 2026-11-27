@@ -27,7 +27,8 @@ class DashboardControllerTest {
                 .andExpect(view().name("dashboard"))
                 .andExpect(model().attributeExists("totalDiscovered"))
                 .andExpect(model().attributeExists("jobsQualified"))
-                .andExpect(model().attributeExists("jobs"));
+                .andExpect(model().attributeExists("jobs"))
+                .andExpect(model().attributeExists("scanInProgress", "interruptedScansCount", "inProgressScansInDb"));
 
         mockMvc.perform(get("/dashboard?status=QUALIFIED"))
                 .andExpect(status().isOk())

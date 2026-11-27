@@ -154,4 +154,16 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>candidate-jar</id>
+            <properties>
+                <candidate.finalName>${project.artifactId}-${project.version}-candidate</candidate.finalName>
+            </properties>
+            <build>
+                <finalName>${candidate.finalName}</finalName>
+            </build>
+        </profile>
+    </profiles>
 </project>

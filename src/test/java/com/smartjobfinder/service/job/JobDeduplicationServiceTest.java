@@ -59,10 +59,12 @@ class JobDeduplicationServiceTest {
 
         JobPosting existing = new JobPosting();
         existing.setId(2L);
+        existing.setNormalizedUrl("https://www.linkedin.com/jobs/view/999999");
 
         when(jobPostingRepository.findBySourceAndExternalJobId("LINKEDIN_EMAIL", "diff-id"))
                 .thenReturn(Optional.empty());
-        when(jobPostingRepository.findByNormalizedUrl("https://www.linkedin.com/jobs/view/999999"))
+        when(jobPostingRepository.findByNormalizedUrlHash(
+                com.smartjobfinder.util.UrlNormalizationUtils.sha256Hex("https://www.linkedin.com/jobs/view/999999")))
                 .thenReturn(List.of(existing));
 
         Optional<JobPosting> result = service.findDuplicate(dto);
@@ -101,7 +103,8 @@ class JobDeduplicationServiceTest {
 
         when(jobPostingRepository.findBySourceAndExternalJobId("LINKEDIN_EMAIL", "brand-new-id"))
                 .thenReturn(Optional.empty());
-        when(jobPostingRepository.findByNormalizedUrl("https://www.linkedin.com/jobs/view/new"))
+        when(jobPostingRepository.findByNormalizedUrlHash(
+                com.smartjobfinder.util.UrlNormalizationUtils.sha256Hex("https://www.linkedin.com/jobs/view/new")))
                 .thenReturn(Collections.emptyList());
         when(jobPostingRepository.findByCompanyTitleLocation("New Company", "New Role", "Chennai"))
                 .thenReturn(Collections.emptyList());
@@ -125,8 +128,11 @@ class JobDeduplicationServiceTest {
         other.setSource("GREENHOUSE");
         other.setExternalJobId("111");
 
+        other.setNormalizedUrl("https://www.acme.com/careers");
         when(jobPostingRepository.findBySourceAndExternalJobId("GREENHOUSE", "222")).thenReturn(Optional.empty());
-        when(jobPostingRepository.findByNormalizedUrl("https://www.acme.com/careers")).thenReturn(List.of(other));
+        when(jobPostingRepository.findByNormalizedUrlHash(
+                com.smartjobfinder.util.UrlNormalizationUtils.sha256Hex("https://www.acme.com/careers")))
+                .thenReturn(List.of(other));
         when(jobPostingRepository.findByCompanyTitleLocation("Acme", "Java Developer", "Chennai")).thenReturn(List.of(other));
 
         assertFalse(service.findDuplicate(dto).isPresent());

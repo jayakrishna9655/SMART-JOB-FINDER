@@ -26,7 +26,7 @@ class FlywayMigrationTest {
                 .migrate()
                 .migrationsExecuted;
 
-        assertEquals(6, applied);
+        assertEquals(10, applied);
         try (Connection connection = DriverManager.getConnection(url, "sa", "");
              ResultSet column = connection.getMetaData().getColumns(null, null, "scan_runs", "jobs_near_miss");
              ResultSet source = connection.getMetaData().getColumns(null, null, "job_postings", "description_source");

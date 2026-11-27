@@ -26,12 +26,18 @@ import com.smartjobfinder.service.storage.JobStorageService;
 import com.smartjobfinder.service.storage.OutputFileService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 @Service
@@ -39,7 +45,6 @@ public class ScanExecutionService {
 
     private static final Logger log = LoggerFactory.getLogger(ScanExecutionService.class);
     private static final ZoneId ZONE_KOLKATA = ZoneId.of("Asia/Kolkata");
-    private static final int MAX_ERROR_MESSAGE_LENGTH = 60000;
     private static final String NO_SOURCES_NOTE = "No job sources are enabled. Add credentials/credentials.json for Gmail, "
             + "or set GREENHOUSE_BOARDS or LEVER_SITES in .env.";
 
@@ -54,8 +59,10 @@ public class ScanExecutionService {
     private final TelegramNotifier telegramNotifier;
     private final JobEnrichmentService enrichmentService;
     private final PendingJobRecoveryService recoveryService;
+    private final StaleScanRecoveryService staleScanRecoveryService;
 
     private final AtomicBoolean isScanning = new AtomicBoolean(false);
+    private final AtomicReference<Long> activeScanRunId = new AtomicReference<>();
 
     public ScanExecutionService(List<JobSourceProvider> sourceProviders,
                                 ResumeProfileService resumeProfileService,
@@ -68,6 +75,24 @@ public class ScanExecutionService {
                                 TelegramNotifier telegramNotifier,
                                 JobEnrichmentService enrichmentService,
                                 PendingJobRecoveryService recoveryService) {
+        this(sourceProviders, resumeProfileService, resumeMatchingService, jobStorageService,
+                outputFileService, scanRunRepository, deduplicationService, properties,
+                telegramNotifier, enrichmentService, recoveryService, null);
+    }
+
+    @Autowired
+    public ScanExecutionService(List<JobSourceProvider> sourceProviders,
+                                ResumeProfileService resumeProfileService,
+                                ResumeMatchingService resumeMatchingService,
+                                JobStorageService jobStorageService,
+                                OutputFileService outputFileService,
+                                ScanRunRepository scanRunRepository,
+                                JobDeduplicationService deduplicationService,
+                                JobFinderProperties properties,
+                                TelegramNotifier telegramNotifier,
+                                JobEnrichmentService enrichmentService,
+                                PendingJobRecoveryService recoveryService,
+                                StaleScanRecoveryService staleScanRecoveryService) {
         this.sourceProviders = sourceProviders;
         this.resumeProfileService = resumeProfileService;
         this.resumeMatchingService = resumeMatchingService;
@@ -79,10 +104,15 @@ public class ScanExecutionService {
         this.telegramNotifier = telegramNotifier;
         this.enrichmentService = enrichmentService;
         this.recoveryService = recoveryService;
+        this.staleScanRecoveryService = staleScanRecoveryService;
     }
 
     public boolean isScanInProgress() {
         return isScanning.get();
+    }
+
+    public Long getActiveScanRunId() {
+        return activeScanRunId.get();
     }
 
     /** Runs work that changes stored jobs, such as a pasted description, while no scan is running. */
@@ -106,12 +136,44 @@ public class ScanExecutionService {
         LocalDateTime scanStartTime = LocalDateTime.now(ZONE_KOLKATA);
         log.info("Starting {} job scan at {}", triggerType, scanStartTime);
 
+        if (staleScanRecoveryService != null) {
+            staleScanRecoveryService.recoverStaleScans(scanStartTime);
+        }
+
         ScanRun scanRun = new ScanRun(triggerType);
         scanRun.setStartedAt(scanStartTime);
+        scanRun.setLastHeartbeatAt(scanStartTime);
         scanRun.setStatus(ScanStatus.IN_PROGRESS);
 
+        ScheduledExecutorService heartbeatExecutor = null;
+        ScheduledFuture<?> heartbeatFuture = null;
+        boolean batchOpen = false;
         try {
             scanRun = scanRunRepository.save(scanRun);
+            if (outputFileService != null) {
+                outputFileService.beginBatch();
+                batchOpen = true;
+            }
+            Long scanId = scanRun != null ? scanRun.getId() : null;
+            if (scanId != null) {
+                activeScanRunId.set(scanId);
+                if (staleScanRecoveryService != null) {
+                    staleScanRecoveryService.registerActiveScan(scanId);
+                }
+                int intervalSeconds = (properties != null && properties.getSchedule() != null)
+                        ? Math.max(1, properties.getSchedule().getHeartbeatIntervalSeconds())
+                        : 60;
+                heartbeatExecutor = Executors.newSingleThreadScheduledExecutor(runnable -> {
+                    Thread thread = new Thread(runnable, "scan-heartbeat-" + scanId);
+                    thread.setDaemon(true);
+                    return thread;
+                });
+                heartbeatFuture = heartbeatExecutor.scheduleAtFixedRate(
+                        () -> emitHeartbeat(scanId),
+                        intervalSeconds,
+                        intervalSeconds,
+                        TimeUnit.SECONDS);
+            }
 
             // Retrieve candidate profile and skills
             ResumeProfile activeProfile = resumeProfileService.getActiveProfile().orElse(null);
@@ -138,7 +200,7 @@ public class ScanExecutionService {
                     List<DiscoveredJobDto> jobs = provider.fetchJobs(scanStartTime.minusHours(properties.getFreshness().getMaxAgeHours()));
                     log.info("Received {} postings from {}", jobs.size(), provider.getSourceType());
 
-                    Set<String> failedRefs = new HashSet<>();
+                    Map<String, String> failedRefs = new LinkedHashMap<>();
                     for (DiscoveredJobDto jobDto : jobs) {
                         counters.discovered++;
                         try {
@@ -146,12 +208,16 @@ public class ScanExecutionService {
                         } catch (Exception e) {
                             log.error("Failed to process job '{}' from {}: {}", jobDto.getTitle(), provider.getSourceType(), e.getMessage(), e);
                             sourceErrors.add(provider.getSourceType() + " job '" + jobDto.getTitle() + "' failed: " + e.getMessage());
+                            counters.failedJobSaves++;
                             if (jobDto.getSourceRef() != null) {
-                                failedRefs.add(jobDto.getSourceRef());
+                                failedRefs.merge(
+                                        jobDto.getSourceRef(),
+                                        "Job '" + jobDto.getTitle() + "' could not be saved: " + e.getMessage(),
+                                        (first, next) -> first + "; " + next);
                             }
                         }
                     }
-                    provider.acknowledge(failedRefs);
+                    provider.acknowledgeFailures(failedRefs);
                 } catch (Exception e) {
                     log.error("Error fetching jobs from source {}: {}", provider.getSourceType(), e.getMessage(), e);
                     sourceErrors.add(provider.getSourceType() + " failure: " + e.getMessage());
@@ -183,9 +249,15 @@ public class ScanExecutionService {
             scanRun.setDuplicatesSkipped(counters.duplicatesSkipped);
             scanRun.setJobsEnrichedGreenhouse(counters.enrichedFrom(DescriptionSource.GREENHOUSE) + recovery.recoveredFrom(DescriptionSource.GREENHOUSE));
             scanRun.setJobsEnrichedLever(counters.enrichedFrom(DescriptionSource.LEVER) + recovery.recoveredFrom(DescriptionSource.LEVER));
+            scanRun.setJobsEnrichedSmartRecruiters(counters.enrichedFrom(DescriptionSource.SMARTRECRUITERS) + recovery.recoveredFrom(DescriptionSource.SMARTRECRUITERS));
             scanRun.setJobsEnrichedCompany(counters.enrichedFrom(DescriptionSource.COMPANY_CAREERS) + recovery.recoveredFrom(DescriptionSource.COMPANY_CAREERS));
             scanRun.setJobsRecovered(recovery.recovered());
             scanRun.setJobsAwaitingDescription(counters.awaitingDescription + recovery.awaitingDescription());
+            scanRun.setJobsNewlyPending(counters.awaitingDescription);
+            scanRun.setFailedJobSaves(counters.failedJobSaves);
+            PendingJobRecoveryService.StoredJobCounts stored = storedJobCounts();
+            scanRun.setTotalJobsStored(stored.total());
+            scanRun.setTotalJobsAwaitingDescription(stored.awaitingDescription());
             scanRun.setCompletedAt(LocalDateTime.now(ZONE_KOLKATA));
             // Partial results still count as completed; errors with nothing to show do not
             scanRun.setStatus(!sourceErrors.isEmpty() && counters.handled == 0 && recovery.checked() == 0
@@ -208,8 +280,14 @@ public class ScanExecutionService {
             if (!notes.isEmpty()) {
                 scanRun.setErrorMessage(truncate(String.join("\n", notes)));
             }
+            scanRun.setLastHeartbeatAt(LocalDateTime.now(ZONE_KOLKATA));
 
             ScanRun completed = scanRunRepository.save(scanRun);
+
+            if (batchOpen) {
+                outputFileService.endBatch();
+                batchOpen = false;
+            }
 
             // Write scan summary report
             outputFileService.writeScanSummary(completed);
@@ -225,10 +303,43 @@ public class ScanExecutionService {
             return completed;
         } catch (Exception e) {
             log.error("Fatal failure in job scan run: {}", e.getMessage(), e);
+            if (heartbeatFuture != null) {
+                heartbeatFuture.cancel(false);
+            }
             recordFailure(scanRun, e);
             telegramNotifier.notifyScanFailed(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
             throw new JobFinderException("Job scan failed: " + e.getMessage(), e);
+        } catch (Error error) {
+            log.error("Fatal JVM Error in job scan run: {}", error.getMessage(), error);
+            if (heartbeatFuture != null) {
+                heartbeatFuture.cancel(false);
+            }
+            recordFailure(scanRun, error);
+            try {
+                telegramNotifier.notifyScanFailed(
+                        error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName());
+            } catch (Throwable ignored) {
+                log.warn("Could not send failure notification after JVM Error", ignored);
+            }
+            throw error;
         } finally {
+            if (batchOpen && outputFileService != null) {
+                try {
+                    outputFileService.endBatch();
+                } catch (Exception e) {
+                    log.warn("Could not flush output files in scan finally block: {}", e.getMessage());
+                }
+            }
+            if (heartbeatFuture != null) {
+                heartbeatFuture.cancel(false);
+            }
+            if (heartbeatExecutor != null) {
+                heartbeatExecutor.shutdownNow();
+            }
+            if (staleScanRecoveryService != null) {
+                staleScanRecoveryService.clearActiveScan(scanRun != null ? scanRun.getId() : null);
+            }
+            activeScanRunId.set(null);
             isScanning.set(false);
         }
     }
@@ -243,6 +354,16 @@ public class ScanExecutionService {
             log.error("Could not retry pending jobs: {}", e.getMessage(), e);
             sourceErrors.add("Pending job recovery failed: " + e.getMessage());
             return RecoverySummary.empty();
+        }
+    }
+
+    private PendingJobRecoveryService.StoredJobCounts storedJobCounts() {
+        try {
+            PendingJobRecoveryService.StoredJobCounts counts = recoveryService.storedJobCounts();
+            return counts != null ? counts : new PendingJobRecoveryService.StoredJobCounts(0, 0);
+        } catch (Exception e) {
+            log.warn("Could not count stored jobs: {}", e.getMessage());
+            return new PendingJobRecoveryService.StoredJobCounts(0, 0);
         }
     }
 
@@ -314,11 +435,30 @@ public class ScanExecutionService {
                 && existing.getUpdatedAt().isBefore(activeProfile.getCreatedAt());
     }
 
-    private void recordFailure(ScanRun scanRun, Exception cause) {
+    private void emitHeartbeat(Long scanRunId) {
         try {
+            if (isScanning.get() && scanRunId.equals(activeScanRunId.get())) {
+                scanRunRepository.updateHeartbeat(scanRunId, LocalDateTime.now(ZONE_KOLKATA));
+            }
+        } catch (Exception e) {
+            log.warn("Could not update heartbeat for scan {}: {}", scanRunId, e.getMessage());
+        }
+    }
+
+    private void recordFailure(ScanRun scanRun, Throwable cause) {
+        if (scanRun == null) {
+            return;
+        }
+        try {
+            LocalDateTime now = LocalDateTime.now(ZONE_KOLKATA);
             scanRun.setStatus(ScanStatus.FAILED);
-            scanRun.setCompletedAt(LocalDateTime.now(ZONE_KOLKATA));
-            scanRun.setErrorMessage(truncate("Scan execution failed: " + cause.getMessage()));
+            scanRun.setCompletedAt(now);
+            scanRun.setLastHeartbeatAt(now);
+            String msg = cause.getMessage();
+            String detail = cause instanceof Error
+                    ? cause.getClass().getSimpleName() + (msg != null && !msg.isBlank() ? ": " + msg : "")
+                    : (msg != null && !msg.isBlank() ? msg : cause.getClass().getSimpleName());
+            scanRun.setErrorMessage(truncate("Scan execution failed: " + detail));
             scanRunRepository.save(scanRun);
         } catch (Exception e) {
             log.error("Could not record failed scan run: {}", e.getMessage(), e);
@@ -326,7 +466,7 @@ public class ScanExecutionService {
     }
 
     private String truncate(String message) {
-        return message.length() > MAX_ERROR_MESSAGE_LENGTH ? message.substring(0, MAX_ERROR_MESSAGE_LENGTH) : message;
+        return ScanRunNotes.truncateUtf8(message);
     }
 
     private static class ScanCounters {
@@ -339,6 +479,7 @@ public class ScanExecutionService {
         int rejected;
         int duplicatesSkipped;
         int awaitingDescription;
+        int failedJobSaves;
         final Map<DescriptionSource, Integer> enriched = new EnumMap<>(DescriptionSource.class);
         final Set<Long> handledJobIds = new HashSet<>();
         final List<JobPosting> newMatches = new ArrayList<>();

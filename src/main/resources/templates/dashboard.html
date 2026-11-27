@@ -326,8 +326,19 @@
         <div>Active Resume: <strong th:text="${currentResumeFile}">Resume.pdf</strong> (Experience: <strong th:text="${candidateExp}">1.5</strong> yrs)</div>
         <div>Jobs Waiting for a Description: <strong th:text="${jobsAwaitingDescription}">0</strong></div>
         <div>Next Automated Scan: <strong th:text="${nextScan}">08:00 AM / 08:00 PM</strong></div>
-        <div>Last Scan: <strong th:text="${lastScan != null ? #temporals.format(lastScan.startedAt, 'dd-MM-yyyy HH:mm:ss') : 'Never'}">Never</strong></div>
-        <div th:if="${lastScan != null and lastScan.errorMessage != null}" style="color: #b42318; white-space: pre-line;">Last Scan Problems: <strong th:text="${lastScan.errorMessage}">Error</strong></div>
+        <div>
+            Last Scan:
+            <strong th:text="${lastScan != null ? #temporals.format(lastScan.startedAt, 'dd-MM-yyyy HH:mm:ss') : 'Never'}">Never</strong>
+            <strong th:if="${lastScan != null}" th:text="'(' + ${lastScan.status} + ')'">(COMPLETED)</strong>
+            <strong th:if="${scanInProgress}" style="color: #0e7490;"> · Running now</strong>
+            <span th:if="${interruptedScansCount != null and interruptedScansCount > 0}"
+                  th:text="' · ' + ${interruptedScansCount} + ' interrupted'"></span>
+        </div>
+        <div th:if="${lastScan != null and lastScan.errorMessage != null}"
+             th:style="${lastScan.status != null and lastScan.status.name() == 'COMPLETED'} ? 'color: #b45309; white-space: pre-line;' : 'color: #b42318; white-space: pre-line;'">
+            <span th:text="${lastScan.status != null and lastScan.status.name() == 'COMPLETED'} ? 'Last Scan Notes: ' : 'Last Scan Problems: '">Last Scan Notes: </span>
+            <strong th:text="${lastScan.errorMessage}">Error</strong>
+        </div>
     </div>
 
     <!-- Metrics Cards Grid -->

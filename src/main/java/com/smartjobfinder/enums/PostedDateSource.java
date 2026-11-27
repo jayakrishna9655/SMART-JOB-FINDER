@@ -6,6 +6,7 @@ public enum PostedDateSource {
     EMAIL_TEXT,
     GREENHOUSE,
     LEVER,
+    SMARTRECRUITERS,
     /** Entered by the user with a pasted description or a manual job. */
     MANUAL,
     /** Set by an older version of the app, which could fill in a guess; treated as unknown. */

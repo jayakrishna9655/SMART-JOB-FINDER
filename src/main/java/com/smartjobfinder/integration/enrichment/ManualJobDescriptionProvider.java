@@ -43,6 +43,10 @@ public class ManualJobDescriptionProvider implements JobDescriptionProvider {
     private DescriptionMatch toMatch(JobPosting stored) {
         DescriptionSource source = stored.getDescriptionSource() != null ? stored.getDescriptionSource() : DescriptionSource.MANUAL;
         return new DescriptionMatch(source, stored.getJobDescription(), stored.getDescriptionSourceUrl(),
-                stored.getPostedAt(), stored.getPostedAtSource(), stored.getLocation(), "description already saved for this job");
+                stored.getPostedAt(), stored.getPostedAtSource(), stored.getLocation(),
+                stored.getDescriptionMatchEvidence() != null
+                        ? stored.getDescriptionMatchEvidence()
+                        : "description already saved for this job",
+                stored.getDescriptionSourcePostingId());
     }
 }

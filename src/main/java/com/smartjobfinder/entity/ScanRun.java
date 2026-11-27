@@ -22,6 +22,9 @@ public class ScanRun {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    @Column(name = "last_heartbeat_at")
+    private LocalDateTime lastHeartbeatAt;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private ScanStatus status = ScanStatus.IN_PROGRESS;
@@ -53,6 +56,9 @@ public class ScanRun {
     @Column(name = "jobs_enriched_lever")
     private Integer jobsEnrichedLever = 0;
 
+    @Column(name = "jobs_enriched_smartrecruiters")
+    private Integer jobsEnrichedSmartRecruiters = 0;
+
     @Column(name = "jobs_enriched_company")
     private Integer jobsEnrichedCompany = 0;
 
@@ -61,6 +67,33 @@ public class ScanRun {
 
     @Column(name = "jobs_awaiting_description")
     private Integer jobsAwaitingDescription = 0;
+
+    @Column(name = "total_jobs_stored")
+    private Integer totalJobsStored = 0;
+
+    @Column(name = "total_jobs_awaiting_description")
+    private Integer totalJobsAwaitingDescription = 0;
+
+    @Column(name = "jobs_newly_pending")
+    private Integer jobsNewlyPending = 0;
+
+    @Column(name = "failed_job_saves")
+    private Integer failedJobSaves = 0;
+
+    @Column(name = "emails_ignored_non_job")
+    private Integer emailsIgnoredNonJob = 0;
+
+    @Column(name = "jobs_with_company")
+    private Integer jobsWithCompany = 0;
+
+    @Column(name = "jobs_unknown_company")
+    private Integer jobsUnknownCompany = 0;
+
+    @Column(name = "jobs_title_separated")
+    private Integer jobsTitleSeparated = 0;
+
+    @Column(name = "jobs_with_location")
+    private Integer jobsWithLocation = 0;
 
     @Column(name = "gmail_ids_discovered")
     private Integer gmailIdsDiscovered = 0;
@@ -102,8 +135,10 @@ public class ScanRun {
     }
 
     public ScanRun(TriggerType triggerType) {
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata"));
         this.triggerType = triggerType;
-        this.startedAt = LocalDateTime.now();
+        this.startedAt = now;
+        this.lastHeartbeatAt = now;
         this.status = ScanStatus.IN_PROGRESS;
     }
 
@@ -129,6 +164,14 @@ public class ScanRun {
 
     public void setCompletedAt(LocalDateTime completedAt) {
         this.completedAt = completedAt;
+    }
+
+    public LocalDateTime getLastHeartbeatAt() {
+        return lastHeartbeatAt;
+    }
+
+    public void setLastHeartbeatAt(LocalDateTime lastHeartbeatAt) {
+        this.lastHeartbeatAt = lastHeartbeatAt;
     }
 
     public ScanStatus getStatus() {
@@ -321,5 +364,85 @@ public class ScanRun {
 
     public void setGmailRateLimitErrors(Integer gmailRateLimitErrors) {
         this.gmailRateLimitErrors = gmailRateLimitErrors;
+    }
+
+    public Integer getTotalJobsStored() {
+        return totalJobsStored;
+    }
+
+    public void setTotalJobsStored(Integer totalJobsStored) {
+        this.totalJobsStored = totalJobsStored;
+    }
+
+    public Integer getTotalJobsAwaitingDescription() {
+        return totalJobsAwaitingDescription;
+    }
+
+    public void setTotalJobsAwaitingDescription(Integer totalJobsAwaitingDescription) {
+        this.totalJobsAwaitingDescription = totalJobsAwaitingDescription;
+    }
+
+    public Integer getJobsNewlyPending() {
+        return jobsNewlyPending;
+    }
+
+    public void setJobsNewlyPending(Integer jobsNewlyPending) {
+        this.jobsNewlyPending = jobsNewlyPending;
+    }
+
+    public Integer getFailedJobSaves() {
+        return failedJobSaves;
+    }
+
+    public void setFailedJobSaves(Integer failedJobSaves) {
+        this.failedJobSaves = failedJobSaves;
+    }
+
+    public Integer getEmailsIgnoredNonJob() {
+        return emailsIgnoredNonJob;
+    }
+
+    public void setEmailsIgnoredNonJob(Integer emailsIgnoredNonJob) {
+        this.emailsIgnoredNonJob = emailsIgnoredNonJob;
+    }
+
+    public Integer getJobsWithCompany() {
+        return jobsWithCompany;
+    }
+
+    public void setJobsWithCompany(Integer jobsWithCompany) {
+        this.jobsWithCompany = jobsWithCompany;
+    }
+
+    public Integer getJobsUnknownCompany() {
+        return jobsUnknownCompany;
+    }
+
+    public void setJobsUnknownCompany(Integer jobsUnknownCompany) {
+        this.jobsUnknownCompany = jobsUnknownCompany;
+    }
+
+    public Integer getJobsTitleSeparated() {
+        return jobsTitleSeparated;
+    }
+
+    public void setJobsTitleSeparated(Integer jobsTitleSeparated) {
+        this.jobsTitleSeparated = jobsTitleSeparated;
+    }
+
+    public Integer getJobsWithLocation() {
+        return jobsWithLocation;
+    }
+
+    public void setJobsWithLocation(Integer jobsWithLocation) {
+        this.jobsWithLocation = jobsWithLocation;
+    }
+
+    public Integer getJobsEnrichedSmartRecruiters() {
+        return jobsEnrichedSmartRecruiters;
+    }
+
+    public void setJobsEnrichedSmartRecruiters(Integer jobsEnrichedSmartRecruiters) {
+        this.jobsEnrichedSmartRecruiters = jobsEnrichedSmartRecruiters;
     }
 }

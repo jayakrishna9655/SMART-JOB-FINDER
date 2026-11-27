@@ -1,0 +1,41 @@
+================================================
+SMART JOB FINDER — SCAN RUN SUMMARY
+================================================
+
+Scan Run ID:        18
+Trigger Type:       MANUAL
+Status:             COMPLETED
+Started At:         03-11-2026 22:57:43
+Completed At:       03-11-2026 23:06:37
+
+--- JOB STATISTICS ---
+Gmail IDs Listed:   2142
+Gmail Skipped:      1009 (already processed)
+Gmail Fetched:      300
+Gmail Processed:    300
+Gmail Still To Do:  833
+Full Requests:      300 (about 18025 quota units)
+Rate Limit Errors:  0
+Non-Job Emails:     0 (job-alert management emails, ignored)
+Company Read:       1121 jobs (Unknown Company: 0)
+Title Separated:    1121 jobs
+Location Read:      1121 jobs
+Discovered (scan):  1121  jobs found in this scan's sources
+Total Jobs Stored:  5979  all jobs in the database
+Total Awaiting JD:  5083  all stored jobs still without a full description
+Newly Pending:      754  jobs from this scan still without a description
+Failed Job Saves:   0  their emails are read again next scan
+From Greenhouse:    0
+From Lever:         0
+From SmartRecruiters: 0
+Recovered Jobs:     0  earlier waiting jobs that got a description
+Qualified (>= 90%): 0
+Near Misses:        0
+Manual Review:      754
+Rejected:           367
+Duplicates Skipped: 0
+
+Errors / Notes:
+5083 jobs are waiting for a full description. Add it on the dashboard, or list the company's board in GREENHOUSE_BOARDS or LEVER_SITES.
+
+================================================

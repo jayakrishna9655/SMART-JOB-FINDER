@@ -2,6 +2,10 @@
 # copies it into a throwaway database, starts the new jar against the copy with scans switched off,
 # checks the migration results and row counts, then deletes the copy.
 
+param(
+    [string]$JarPath = ''
+)
+
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
@@ -29,8 +33,14 @@ $bin = Get-ChildItem 'C:\Program Files\MySQL' -Directory -Filter 'MySQL Server*'
     Where-Object { Test-Path (Join-Path $_ 'mysqldump.exe') } | Select-Object -First 1
 if (-not $bin) { throw 'mysql.exe and mysqldump.exe were not found under C:\Program Files\MySQL.' }
 
-$jar = Get-ChildItem -LiteralPath 'target' -Filter 'smart-job-finder-*.jar' -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $jar) { throw 'target\smart-job-finder-*.jar was not found.' }
+$jar = if ($JarPath) {
+    Get-Item -LiteralPath $JarPath -ErrorAction SilentlyContinue
+} else {
+    Get-ChildItem -LiteralPath 'target' -Filter 'smart-job-finder-*.jar' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notlike '*-candidate.jar' -and $_.Name -notlike '*.original' } |
+        Select-Object -First 1
+}
+if (-not $jar) { throw 'Candidate or smart-job-finder JAR was not found.' }
 $java = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) { "$env:JAVA_HOME\bin\java.exe" } else { 'java.exe' }
 
 # The password goes in a temporary option file, never on the command line
@@ -91,7 +101,14 @@ try {
     $failed = [int](Invoke-Sql 'SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0' $testDb)
     $jobsAfter = [int](Invoke-Sql 'SELECT COUNT(*) FROM job_postings' $testDb)
     $emailsAfter = [int](Invoke-Sql 'SELECT COUNT(*) FROM processed_emails' $testDb)
-    $hasLatest = [int](Invoke-Sql "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '9' AND success = 1" $testDb)
+    $hasLatest = [int](Invoke-Sql "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '10' AND success = 1" $testDb)
+    $heartbeatCol = [int](Invoke-Sql "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = '$testDb' AND table_name = 'scan_runs' AND column_name = 'last_heartbeat_at'" $testDb)
+    $inProgressScans = [int](Invoke-Sql "SELECT COUNT(*) FROM scan_runs WHERE status = 'IN_PROGRESS'" $testDb)
+    $scan16Count = [int](Invoke-Sql "SELECT COUNT(*) FROM scan_runs WHERE id = 16" $testDb)
+    $scan16Ok = if ($scan16Count -eq 1) { [int](Invoke-Sql "SELECT COUNT(*) FROM scan_runs WHERE id = 16 AND status = 'INTERRUPTED' AND completed_at IS NOT NULL" $testDb) } else { 1 }
+    $healthJson = $null
+    try { $healthJson = Invoke-RestMethod -TimeoutSec 5 "http://127.0.0.1:$port/api/health" } catch {}
+    $healthOk = ($null -ne $healthJson -and $healthJson.status -eq 'UP' -and [int]$healthJson.inProgressScansInDb -eq 0)
     # Only when V6 runs in this test: every email record from before V6 must become PROCESSED
     $emailsNotProcessed = if ($hadV6) { 0 } else { [int](Invoke-Sql "SELECT COUNT(*) FROM processed_emails WHERE status <> 'PROCESSED'" $testDb) }
     $fingerprintAfter = Invoke-Sql $fingerprint $testDb
@@ -120,18 +137,19 @@ try {
     Invoke-Sql $urlColumns $testDb | ForEach-Object { Write-Host "  $_" }
     Write-Host 'Indexes on job_postings after:'
     Invoke-Sql $indexes $testDb | ForEach-Object { Write-Host "  $_" }
-    Write-Host "After: $jobsAfter jobs, $emailsAfter processed emails"
+    Write-Host "After: $jobsAfter jobs, $emailsAfter processed emails, IN_PROGRESS scans: $inProgressScans, Scan 16 ok: $($scan16Ok -eq 1)"
     Write-Host "Job URL and description fingerprint: before $fingerprintBefore, after $fingerprintAfter"
     Write-Host "Jobs with a missing or wrong URL hash: $badHashes; hash index used for look-ups: $hashIndexUsed"
     Write-Host ''
 
     # Every email record that existed before V6 was written after its jobs were saved, so all must be PROCESSED
-    $passed = $ready -and $failed -eq 0 -and $hasLatest -eq 1 -and $jobsAfter -eq $jobsBefore -and $emailsAfter -eq $emailsBefore `
+    $passed = $ready -and $failed -eq 0 -and $hasLatest -eq 1 -and $heartbeatCol -eq 1 -and $inProgressScans -eq 0 -and $scan16Ok -eq 1 -and $healthOk `
+        -and $jobsAfter -eq $jobsBefore -and $emailsAfter -eq $emailsBefore `
         -and $emailsNotProcessed -eq 0 -and $fingerprintAfter -eq $fingerprintBefore -and $badHashes -eq 0 -and $longUrlFailures -eq 0 -and $hashIndexUsed
     if ($passed) {
-        Write-Host '[PASS] All migrations ran on MySQL, the app started, no job, URL or email record was lost or changed, and long URLs are stored complete.'
+        Write-Host '[PASS] All migrations (V1-V10) ran on MySQL, Scan 16 repaired cleanly, the app started, no job, URL or email record was lost or changed, and long URLs are stored complete.'
     } else {
-        Write-Host "[FAIL] app ready=$ready, failed migrations=$failed, V9 applied=$hasLatest, jobs $jobsBefore -> $jobsAfter, emails $emailsBefore -> $emailsAfter, emails not PROCESSED=$emailsNotProcessed, fingerprint same=$($fingerprintAfter -eq $fingerprintBefore), bad hashes=$badHashes, long URL failures=$longUrlFailures, hash index used=$hashIndexUsed"
+        Write-Host "[FAIL] app ready=$ready, healthOk=$healthOk, failed migrations=$failed, V10 applied=$hasLatest, heartbeatCol=$heartbeatCol, inProgressScans=$inProgressScans, scan16Ok=$scan16Ok, jobs $jobsBefore -> $jobsAfter, emails $emailsBefore -> $emailsAfter, emails not PROCESSED=$emailsNotProcessed, fingerprint same=$($fingerprintAfter -eq $fingerprintBefore), bad hashes=$badHashes, long URL failures=$longUrlFailures, hash index used=$hashIndexUsed"
         Write-Host '       See logs\migration-test.log and logs\migration-test-out.log.'
     }
 }

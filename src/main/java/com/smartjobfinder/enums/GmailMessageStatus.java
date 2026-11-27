@@ -11,9 +11,11 @@ public enum GmailMessageStatus {
     /** Something went wrong; read again on the next scan. */
     FAILED_RETRYABLE,
     /** Gone from Gmail, or gave no jobs several times. Not fetched again. */
-    FAILED_PERMANENT;
+    FAILED_PERMANENT,
+    /** LinkedIn alert management email (paused/unsubscribed/no new jobs); ignored. */
+    IGNORED_NON_JOB_ALERT;
 
     public boolean isDone() {
-        return this == PROCESSED || this == FAILED_PERMANENT;
+        return this == PROCESSED || this == FAILED_PERMANENT || this == IGNORED_NON_JOB_ALERT;
     }
 }

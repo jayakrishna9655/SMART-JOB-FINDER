@@ -20,6 +20,9 @@ public class MandatoryGatesChecker {
     private static final Pattern PURE_FRONTEND_PATTERN = Pattern.compile(
             "(?i)\\b(front[\\s-]*end|angular|react|vue|ui)\\s+(developer|engineer)\\b");
 
+    private static final Pattern BACKEND_IN_TITLE_PATTERN = Pattern.compile(
+            "(?i)(?<![a-z0-9])(java|j2ee|spring|back[\\s-]*end|full[\\s-]*stack|microservices?)(?![a-z0-9])");
+
     private static final Pattern JAVA_PATTERN = Pattern.compile(
             "(?i)(?<![a-zA-Z0-9])java(?![a-zA-Z0-9])");
 
@@ -62,7 +65,7 @@ public class MandatoryGatesChecker {
         }
 
         // Gate 4: Role must genuinely involve backend engineering
-        if (PURE_FRONTEND_PATTERN.matcher(title).find() && !title.toLowerCase().contains("full stack") && !title.toLowerCase().contains("fullstack")) {
+        if (PURE_FRONTEND_PATTERN.matcher(title).find() && !BACKEND_IN_TITLE_PATTERN.matcher(title).find()) {
             result.addFailureReason("Role appears to be purely frontend focused (" + title + "); not a Java backend position.");
         }
 

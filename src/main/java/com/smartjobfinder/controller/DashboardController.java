@@ -6,8 +6,10 @@ import com.smartjobfinder.entity.ResumeProfile;
 import com.smartjobfinder.entity.ScanRun;
 import com.smartjobfinder.enums.DescriptionStatus;
 import com.smartjobfinder.enums.MatchStatus;
+import com.smartjobfinder.enums.ScanStatus;
 import com.smartjobfinder.repository.JobPostingRepository;
 import com.smartjobfinder.repository.ScanRunRepository;
+import com.smartjobfinder.service.job.ScanExecutionService;
 import com.smartjobfinder.service.resume.ResumeProfileService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,15 +30,26 @@ public class DashboardController {
     private final ScanRunRepository scanRunRepository;
     private final ResumeProfileService resumeProfileService;
     private final JobFinderProperties properties;
+    private final ScanExecutionService scanExecutionService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public DashboardController(JobPostingRepository jobPostingRepository,
+                               ScanRunRepository scanRunRepository,
+                               ResumeProfileService resumeProfileService,
+                               JobFinderProperties properties,
+                               ScanExecutionService scanExecutionService) {
+        this.jobPostingRepository = jobPostingRepository;
+        this.scanRunRepository = scanRunRepository;
+        this.resumeProfileService = resumeProfileService;
+        this.properties = properties;
+        this.scanExecutionService = scanExecutionService;
+    }
 
     public DashboardController(JobPostingRepository jobPostingRepository,
                                ScanRunRepository scanRunRepository,
                                ResumeProfileService resumeProfileService,
                                JobFinderProperties properties) {
-        this.jobPostingRepository = jobPostingRepository;
-        this.scanRunRepository = scanRunRepository;
-        this.resumeProfileService = resumeProfileService;
-        this.properties = properties;
+        this(jobPostingRepository, scanRunRepository, resumeProfileService, properties, null);
     }
 
     @GetMapping({"/", "/dashboard"})
@@ -71,7 +84,7 @@ public class DashboardController {
                         if (j.getMatchScore() == null || j.getMatchScore().compareTo(minScoreFilter) < 0) return false;
                     }
                     if (companyFilter != null && !companyFilter.isBlank()) {
-                        if (!j.getCompany().toLowerCase().contains(companyFilter.toLowerCase().trim())) return false;
+                        if (j.getCompany() == null || !j.getCompany().toLowerCase().contains(companyFilter.toLowerCase().trim())) return false;
                     }
                     if (locationFilter != null && !locationFilter.isBlank()) {
                         if (j.getLocation() == null || !j.getLocation().toLowerCase().contains(locationFilter.toLowerCase().trim())) return false;
@@ -88,6 +101,9 @@ public class DashboardController {
         model.addAttribute("jobsRejected", jobsRejected);
         model.addAttribute("jobsAwaitingDescription", jobsAwaitingDescription);
         model.addAttribute("lastScan", lastScan.orElse(null));
+        model.addAttribute("scanInProgress", scanExecutionService != null && scanExecutionService.isScanInProgress());
+        model.addAttribute("interruptedScansCount", scanRunRepository.countByStatus(ScanStatus.INTERRUPTED));
+        model.addAttribute("inProgressScansInDb", scanRunRepository.countByStatus(ScanStatus.IN_PROGRESS));
         model.addAttribute("nextScan", "08:00 AM / 08:00 PM (Asia/Kolkata)");
         model.addAttribute("currentResumeFile", activeProfile.map(ResumeProfile::getFileName).orElse("None Uploaded"));
         model.addAttribute("candidateExp", activeProfile.map(ResumeProfile::getExperienceYears)

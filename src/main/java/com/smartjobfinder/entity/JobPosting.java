@@ -6,6 +6,7 @@ import com.smartjobfinder.enums.DescriptionStatus;
 import com.smartjobfinder.enums.MatchStatus;
 import com.smartjobfinder.enums.PostedDateSource;
 import com.smartjobfinder.enums.WorkMode;
+import com.smartjobfinder.util.UrlNormalizationUtils;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -55,11 +56,16 @@ public class JobPosting {
     @Column(name = "posted_at")
     private LocalDateTime postedAt;
 
-    @Column(name = "original_url", nullable = false, length = 1000)
+    @Lob
+    @Column(name = "original_url", nullable = false, columnDefinition = "TEXT")
     private String originalUrl;
 
-    @Column(name = "normalized_url", nullable = false, length = 500)
+    @Lob
+    @Column(name = "normalized_url", nullable = false, columnDefinition = "TEXT")
     private String normalizedUrl;
+
+    @Column(name = "normalized_url_hash", length = 64, columnDefinition = "CHAR(64)")
+    private String normalizedUrlHash;
 
     @Column(name = "source", nullable = false)
     private String source;
@@ -72,8 +78,18 @@ public class JobPosting {
     @Column(name = "description_source", length = 50)
     private DescriptionSource descriptionSource;
 
-    @Column(name = "description_source_url", length = 1000)
+    @Lob
+    @Column(name = "description_source_url", columnDefinition = "TEXT")
     private String descriptionSourceUrl;
+
+    @Column(name = "description_source_posting_id", length = 100)
+    private String descriptionSourcePostingId;
+
+    @Column(name = "description_retrieved_at")
+    private LocalDateTime descriptionRetrievedAt;
+
+    @Column(name = "description_match_evidence", length = 255)
+    private String descriptionMatchEvidence;
 
     /** The job preview from the alert email; never treated as the full description. */
     @Lob
@@ -119,9 +135,15 @@ public class JobPosting {
     public JobPosting() {
     }
 
+    @PrePersist
+    public void prePersist() {
+        this.normalizedUrlHash = UrlNormalizationUtils.sha256Hex(this.normalizedUrl);
+    }
+
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();
+        this.normalizedUrlHash = UrlNormalizationUtils.sha256Hex(this.normalizedUrl);
     }
 
     public Long getId() {
@@ -354,5 +376,37 @@ public class JobPosting {
 
     public void setPostedAtSource(PostedDateSource postedAtSource) {
         this.postedAtSource = postedAtSource;
+    }
+
+    public String getNormalizedUrlHash() {
+        return normalizedUrlHash;
+    }
+
+    public void setNormalizedUrlHash(String normalizedUrlHash) {
+        this.normalizedUrlHash = normalizedUrlHash;
+    }
+
+    public String getDescriptionSourcePostingId() {
+        return descriptionSourcePostingId;
+    }
+
+    public void setDescriptionSourcePostingId(String descriptionSourcePostingId) {
+        this.descriptionSourcePostingId = descriptionSourcePostingId;
+    }
+
+    public LocalDateTime getDescriptionRetrievedAt() {
+        return descriptionRetrievedAt;
+    }
+
+    public void setDescriptionRetrievedAt(LocalDateTime descriptionRetrievedAt) {
+        this.descriptionRetrievedAt = descriptionRetrievedAt;
+    }
+
+    public String getDescriptionMatchEvidence() {
+        return descriptionMatchEvidence;
+    }
+
+    public void setDescriptionMatchEvidence(String descriptionMatchEvidence) {
+        this.descriptionMatchEvidence = descriptionMatchEvidence;
     }
 }

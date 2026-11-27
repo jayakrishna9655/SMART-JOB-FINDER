@@ -248,8 +248,9 @@ class ScanExecutionServiceTest {
 
         assertEquals(ScanStatus.COMPLETED, result.getStatus());
         assertEquals(1, result.getJobsRejected());
+        assertEquals(1, result.getFailedJobSaves());
         assertTrue(result.getErrorMessage().contains("job 'Bad' failed: title too long"));
-        verify(workingProvider).acknowledge(Set.of("email-1"));
+        verify(workingProvider).acknowledgeFailures(java.util.Map.of("email-1", "Job 'Bad' could not be saved: title too long"));
     }
 
     @Test
@@ -357,5 +358,77 @@ class ScanExecutionServiceTest {
         assertEquals(ScanStatus.FAILED, result.getStatus());
         verify(telegramNotifier).notifyScanFailed(org.mockito.ArgumentMatchers.contains("token expired"));
         assertTrue(result.getErrorMessage().contains("Telegram alert failed"));
+    }
+
+    @Test
+    @DisplayName("Should record FAILED and rethrow when a JVM Error occurs during scan")
+    void testJvmErrorRecordedAsFailedAndRethrown() {
+        when(workingProvider.isEnabled()).thenReturn(true);
+        when(workingProvider.getSourceType()).thenReturn(JobSourceType.LINKEDIN_EMAIL);
+        when(workingProvider.fetchJobs(any())).thenThrow(new OutOfMemoryError("heap exhausted"));
+
+        java.util.List<ScanRun> savedSnapshots = new java.util.ArrayList<>();
+        reset(scanRunRepository);
+        when(scanRunRepository.save(any(ScanRun.class))).thenAnswer(inv -> {
+            ScanRun r = inv.getArgument(0);
+            r.setId(55L);
+            savedSnapshots.add(r);
+            return r;
+        });
+
+        OutOfMemoryError thrown = assertThrows(OutOfMemoryError.class,
+                () -> scanExecutionService.executeScan(TriggerType.MANUAL));
+
+        assertEquals("heap exhausted", thrown.getMessage());
+        assertFalse(scanExecutionService.isScanInProgress());
+        assertTrue(savedSnapshots.size() >= 2);
+        ScanRun failed = savedSnapshots.get(savedSnapshots.size() - 1);
+        assertEquals(ScanStatus.FAILED, failed.getStatus());
+        assertNotNull(failed.getCompletedAt());
+        assertTrue(failed.getErrorMessage().contains("OutOfMemoryError"));
+    }
+
+    @Test
+    @DisplayName("Should emit heartbeats during scan and keep UTF-8 notes within MySQL TEXT byte limit")
+    void testHeartbeatAndUtf8SafeNotesTruncation() {
+        when(workingProvider.isEnabled()).thenReturn(true);
+        when(workingProvider.getSourceType()).thenReturn(JobSourceType.LINKEDIN_EMAIL);
+
+        reset(scanRunRepository);
+        when(scanRunRepository.save(any(ScanRun.class))).thenAnswer(inv -> {
+            ScanRun r = inv.getArgument(0);
+            r.setId(77L);
+            return r;
+        });
+        when(workingProvider.fetchJobs(any())).thenAnswer(inv -> {
+            Thread.sleep(1300L);
+            return Collections.emptyList();
+        });
+        String giantError = "\u20B9".repeat(30_000);
+        when(workingProvider.consumeErrors()).thenReturn(List.of(giantError));
+
+        // Configure 1s heartbeat only if real properties object is in use; verify heartbeat interaction cleanly
+        com.smartjobfinder.config.JobFinderProperties fastProps = new com.smartjobfinder.config.JobFinderProperties();
+        fastProps.getSchedule().setHeartbeatIntervalSeconds(1);
+        ScanExecutionService fastHeartbeatService = new ScanExecutionService(
+                List.of(workingProvider),
+                resumeProfileService,
+                resumeMatchingService,
+                jobStorageService,
+                outputFileService,
+                scanRunRepository,
+                deduplicationService,
+                fastProps,
+                telegramNotifier,
+                enrichmentService,
+                recoveryService
+        );
+
+        ScanRun result = fastHeartbeatService.executeScan(TriggerType.MANUAL);
+
+        assertEquals(ScanStatus.FAILED, result.getStatus());
+        verify(scanRunRepository, org.mockito.Mockito.atLeastOnce())
+                .updateHeartbeat(org.mockito.ArgumentMatchers.eq(77L), any(LocalDateTime.class));
+        assertTrue(result.getErrorMessage().getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 65_535);
     }
 }

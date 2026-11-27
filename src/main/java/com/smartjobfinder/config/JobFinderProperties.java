@@ -26,7 +26,13 @@ public class JobFinderProperties {
         private String cron = "0 0 8,20 * * *";
         private String timezone = "Asia/Kolkata";
         private int catchUpHours = 12;
+        private int heartbeatIntervalSeconds = 60;
+        private int staleTimeoutMinutes = 5;
 
+        public int getHeartbeatIntervalSeconds() { return heartbeatIntervalSeconds; }
+        public void setHeartbeatIntervalSeconds(int heartbeatIntervalSeconds) { this.heartbeatIntervalSeconds = heartbeatIntervalSeconds; }
+        public int getStaleTimeoutMinutes() { return staleTimeoutMinutes; }
+        public void setStaleTimeoutMinutes(int staleTimeoutMinutes) { this.staleTimeoutMinutes = staleTimeoutMinutes; }
         public int getCatchUpHours() { return catchUpHours; }
         public void setCatchUpHours(int catchUpHours) { this.catchUpHours = catchUpHours; }
         public boolean isEnabled() { return enabled; }

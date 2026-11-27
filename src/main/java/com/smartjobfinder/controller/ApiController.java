@@ -66,12 +66,20 @@ public class ApiController {
 
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> getHealth() {
+        Optional<ScanRun> latestScan = scanRunRepository.findFirstByOrderByStartedAtDesc();
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("status", "UP");
         response.put("timestamp", LocalDateTime.now());
         response.put("application", "Smart Job Finder");
         response.put("version", "1.0.0");
         response.put("scanInProgress", scanExecutionService.isScanInProgress());
+        response.put("activeScanRunId", scanExecutionService.getActiveScanRunId());
+        response.put("inProgressScansInDb", scanRunRepository.countByStatus(com.smartjobfinder.enums.ScanStatus.IN_PROGRESS));
+        response.put("interruptedScansCount", scanRunRepository.countByStatus(com.smartjobfinder.enums.ScanStatus.INTERRUPTED));
+        response.put("lastScanId", latestScan.map(ScanRun::getId).orElse(null));
+        response.put("lastScanStatus", latestScan.map(r -> r.getStatus().name()).orElse(null));
+        response.put("lastScanStartedAt", latestScan.map(ScanRun::getStartedAt).orElse(null));
+        response.put("lastScanHeartbeatAt", latestScan.map(ScanRun::getLastHeartbeatAt).orElse(null));
         response.put("activeResumeProfile", resumeProfileService.getActiveProfile()
                 .map(ResumeProfile::getFileName).orElse("No resume uploaded"));
         return ResponseEntity.ok(response);
@@ -102,8 +110,19 @@ public class ApiController {
             response.put("enrichedGreenhouse", run.getJobsEnrichedGreenhouse());
             response.put("enrichedLever", run.getJobsEnrichedLever());
             response.put("enrichedCompanyCareers", run.getJobsEnrichedCompany());
+            response.put("enrichedSmartRecruiters", run.getJobsEnrichedSmartRecruiters());
             response.put("recovered", run.getJobsRecovered());
             response.put("awaitingDescription", run.getJobsAwaitingDescription());
+            response.put("jobsDiscoveredThisScan", run.getJobsDiscovered());
+            response.put("totalJobsStored", run.getTotalJobsStored());
+            response.put("totalJobsAwaitingDescription", run.getTotalJobsAwaitingDescription());
+            response.put("jobsNewlyPending", run.getJobsNewlyPending());
+            response.put("failedJobSaves", run.getFailedJobSaves());
+            response.put("jobsWithCompany", run.getJobsWithCompany());
+            response.put("jobsUnknownCompany", run.getJobsUnknownCompany());
+            response.put("jobsTitleSeparated", run.getJobsTitleSeparated());
+            response.put("jobsWithLocation", run.getJobsWithLocation());
+            response.put("emailsIgnoredNonJob", run.getEmailsIgnoredNonJob());
             response.put("duplicatesSkipped", run.getDuplicatesSkipped());
             response.put("qualified", run.getJobsQualified());
             response.put("nearMiss", run.getJobsNearMiss());
@@ -278,6 +297,14 @@ public class ApiController {
             response.put("message", "Failed to upload resume: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
+    }
+
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidFile(InvalidFileException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "success", false,
+                "message", e.getMessage()
+        ));
     }
 
     @GetMapping("/resume/profile")

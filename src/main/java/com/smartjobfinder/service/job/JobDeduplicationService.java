@@ -3,6 +3,7 @@ package com.smartjobfinder.service.job;
 import com.smartjobfinder.dto.DiscoveredJobDto;
 import com.smartjobfinder.entity.JobPosting;
 import com.smartjobfinder.repository.JobPostingRepository;
+import com.smartjobfinder.util.UrlNormalizationUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -40,7 +41,9 @@ public class JobDeduplicationService {
 
         // Tier 2: Check Normalized URL
         if (jobDto.getNormalizedUrl() != null && !jobDto.getNormalizedUrl().isBlank()) {
-            Optional<JobPosting> byUrl = jobPostingRepository.findByNormalizedUrl(jobDto.getNormalizedUrl()).stream()
+            String hash = UrlNormalizationUtils.sha256Hex(jobDto.getNormalizedUrl());
+            Optional<JobPosting> byUrl = jobPostingRepository.findByNormalizedUrlHash(hash).stream()
+                    .filter(existing -> jobDto.getNormalizedUrl().equals(existing.getNormalizedUrl()))
                     .filter(existing -> !isDifferentPosting(jobDto, existing))
                     .findFirst();
             if (byUrl.isPresent()) {

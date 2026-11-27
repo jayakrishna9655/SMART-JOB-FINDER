@@ -49,6 +49,10 @@ public final class JobMatchingRules {
         return !left.isEmpty() && left.equals(normalizeTitle(b));
     }
 
+    private static boolean isKnown(String location) {
+        return location != null && !UNKNOWN_LOCATIONS.contains(normalizeTitle(location));
+    }
+
     /** True when both name the same city or region; unknown locations never match. */
     public static boolean compatibleLocation(String jobLocation, String candidateLocation) {
         String job = normalizeTitle(jobLocation);
@@ -69,7 +73,11 @@ public final class JobMatchingRules {
                                               Function<T, String> titleOf, Function<T, String> locationOf) {
         List<T> sameTitle = candidates.stream().filter(c -> sameTitle(title, titleOf.apply(c))).toList();
         if (sameTitle.size() == 1) {
-            return Optional.of(sameTitle.get(0));
+            String candidateLocation = locationOf.apply(sameTitle.get(0));
+            boolean bothKnown = isKnown(location) && isKnown(candidateLocation);
+            return bothKnown && !compatibleLocation(location, candidateLocation)
+                    ? Optional.empty()
+                    : Optional.of(sameTitle.get(0));
         }
         List<T> sameLocation = sameTitle.stream()
                 .filter(c -> location != null && compatibleLocation(location, locationOf.apply(c)))

@@ -28,6 +28,9 @@ public final class JobPostingMapper {
         dto.setDescriptionStatus(job.getDescriptionStatus());
         dto.setDescriptionSource(job.getDescriptionSource());
         dto.setDescriptionSourceUrl(job.getDescriptionSourceUrl());
+        dto.setDescriptionSourcePostingId(job.getDescriptionSourcePostingId());
+        dto.setDescriptionRetrievedAt(job.getDescriptionRetrievedAt());
+        dto.setDescriptionMatchEvidence(job.getDescriptionMatchEvidence());
         dto.setEmailSnippet(job.getEmailSnippet());
         dto.setEmailReceivedAt(job.getEmailReceivedAt());
         dto.setSourceRef(job.getSourceEmailId());
