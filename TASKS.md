@@ -10,62 +10,62 @@
 - [x] 1.7 Verify Maven build and initial application context startup with tests.
 
 ## Phase 2: Resume Processing
-- [x] 2.1 Implement `ResumeParserService` interface and supporting implementations:
+- [ ] 2.1 Implement `ResumeParserService` interface and supporting implementations:
   - `PdfBoxResumeParser` (extracts text from PDF documents)
   - `PoiDocxResumeParser` (extracts text from DOCX documents)
-- [x] 2.2 Create configurable skills taxonomy (`skills-dictionary.yml` or JSON) mapping canonical skills, categories, weights, and synonyms.
-- [x] 2.3 Implement `SkillExtractionService` to discover technical skills, experience years, education, and contact metadata from raw text.
-- [x] 2.4 Implement `ResumeProfileService` to persist parsed profiles and provide CRUD operations for skill verification.
-- [x] 2.5 Write automated tests for PDF/DOCX parsing, empty files, corrupt files, and skill extraction accuracy.
+- [ ] 2.2 Create configurable skills taxonomy (`skills-dictionary.yml` or JSON) mapping canonical skills, categories, weights, and synonyms.
+- [ ] 2.3 Implement `SkillExtractionService` to discover technical skills, experience years, education, and contact metadata from raw text.
+- [ ] 2.4 Implement `ResumeProfileService` to persist parsed profiles and provide CRUD operations for skill verification.
+- [ ] 2.5 Write automated tests for PDF/DOCX parsing, empty files, corrupt files, and skill extraction accuracy.
 
 ## Phase 3: Job Ingestion & Normalization
-- [x] 3.1 Define `JobSourceProvider` interface and canonical `DiscoveredJobDto`.
-- [x] 3.2 Implement `LinkedInEmailJobSource` with Gmail API v1 OAuth 2.0 client, parsing email bodies for job links, titles, companies, locations.
-- [x] 3.3 Implement `GreenhouseJobSource` adapter for public company career boards.
-- [x] 3.4 Implement `LeverJobSource` adapter for public Lever job postings.
-- [x] 3.5 Implement `ManualJobSource` for user-provided URLs and job descriptions.
-- [x] 3.6 Implement `JobDeduplicationService` with 3-tier duplicate detection (source+externalId, normalized URL, company+title+location).
-- [x] 3.7 Implement `ProcessedEmailRepository` tracking to avoid duplicate email reads.
-- [x] 3.8 Write unit and integration tests for all job source providers using mock payloads.
+- [ ] 3.1 Define `JobSourceProvider` interface and canonical `DiscoveredJobDto`.
+- [ ] 3.2 Implement `LinkedInEmailJobSource` with Gmail API v1 OAuth 2.0 client, parsing email bodies for job links, titles, companies, locations.
+- [ ] 3.3 Implement `GreenhouseJobSource` adapter for public company career boards.
+- [ ] 3.4 Implement `LeverJobSource` adapter for public Lever job postings.
+- [ ] 3.5 Implement `ManualJobSource` for user-provided URLs and job descriptions.
+- [ ] 3.6 Implement `JobDeduplicationService` with 3-tier duplicate detection (source+externalId, normalized URL, company+title+location).
+- [ ] 3.7 Implement `ProcessedEmailRepository` tracking to avoid duplicate email reads.
+- [ ] 3.8 Write unit and integration tests for all job source providers using mock payloads.
 
 ## Phase 4: Resume Matching Engine
-- [x] 4.1 Implement `JobFreshnessEvaluator` checking <= 24 hours against Asia/Kolkata scan time.
-- [x] 4.2 Implement `MandatoryGatesChecker`:
+- [ ] 4.1 Implement `JobFreshnessEvaluator` checking <= 24 hours against Asia/Kolkata scan time.
+- [ ] 4.2 Implement `MandatoryGatesChecker`:
   - Core Java presence check
   - Backend role verification (reject pure frontend/Angular/React roles)
   - Spring Boot / Spring backend requirement check
   - Experience constraint (<= 3 years limit)
   - Complete job description availability
-- [x] 4.3 Implement deterministic scoring engine (0 to 100):
+- [ ] 4.3 Implement deterministic scoring engine (0 to 100):
   - Technical Skill Coverage (45 pts)
   - Job Role Alignment (20 pts)
   - Experience Alignment (15 pts)
   - Responsibilities Alignment (10 pts)
   - Location Compatibility (5 pts)
   - Work Schedule (5 pts)
-- [x] 4.4 Implement `MatchExplanationGenerator` producing transparent matched/missing breakdown and gate status.
-- [x] 4.5 Classify matches into `QUALIFIED` (>=90%), `NOT_QUALIFIED` (<90%), `NEEDS_MANUAL_REVIEW`, or `REJECTED`.
-- [x] 4.6 Write comprehensive unit tests covering edge cases, scoring boundaries (89% vs 90%), role filtering, and freshness.
+- [ ] 4.4 Implement `MatchExplanationGenerator` producing transparent matched/missing breakdown and gate status.
+- [ ] 4.5 Classify matches into `QUALIFIED` (>=90%), `NOT_QUALIFIED` (<90%), `NEEDS_MANUAL_REVIEW`, or `REJECTED`.
+- [ ] 4.6 Write comprehensive unit tests covering edge cases, scoring boundaries (89% vs 90%), role filtering, and freshness.
 
 ## Phase 5: Storage & Output File Generation
-- [x] 5.1 Implement `JobStorageService` to persist `JobPosting` and `JobSkillMatch` records in MySQL/JPA.
-- [x] 5.2 Implement atomic file generator for `output/matched_jobs.txt` matching the exact specified layout.
-- [x] 5.3 Implement generator for `output/manual_review_jobs.txt` for jobs missing full details.
-- [x] 5.4 Implement CSV exporter for `output/all_scanned_jobs.csv` with standard RFC-4180 escaping.
-- [x] 5.5 Implement `output/scan_summary.txt` writer summarizing scan metrics.
-- [x] 5.6 Verify duplicate URL prevention and preservation of previously matched entries.
-- [x] 5.7 Write unit tests for atomic file writes, formatting, and record preservation.
+- [ ] 5.1 Implement `JobStorageService` to persist `JobPosting` and `JobSkillMatch` records in MySQL/JPA.
+- [ ] 5.2 Implement atomic file generator for `output/matched_jobs.txt` matching the exact specified layout.
+- [ ] 5.3 Implement generator for `output/manual_review_jobs.txt` for jobs missing full details.
+- [ ] 5.4 Implement CSV exporter for `output/all_scanned_jobs.csv` with standard RFC-4180 escaping.
+- [ ] 5.5 Implement `output/scan_summary.txt` writer summarizing scan metrics.
+- [ ] 5.6 Verify duplicate URL prevention and preservation of previously matched entries.
+- [ ] 5.7 Write unit tests for atomic file writes, formatting, and record preservation.
 
 ## Phase 6: Automatic Scheduler
-- [x] 6.1 Implement `JobScanScheduler` with `@Scheduled(cron = "${jobfinder.schedule.cron}", zone = "${jobfinder.schedule.timezone}")`.
-- [x] 6.2 Implement `ScanExecutionService` orchestrating ingestion -> deduplication -> matching -> storage -> output update.
-- [x] 6.3 Implement scan concurrency lock (`AtomicBoolean`) to prevent overlap.
-- [x] 6.4 Implement failure isolation (one failing source doesn't block remaining sources).
-- [x] 6.5 Record `ScanRun` history with metrics (found, matched, review, rejected, execution time, errors).
-- [x] 6.6 Write unit tests verifying schedule configuration and concurrency controls.
+- [ ] 6.1 Implement `JobScanScheduler` with `@Scheduled(cron = "${jobfinder.schedule.cron}", zone = "${jobfinder.schedule.timezone}")`.
+- [ ] 6.2 Implement `ScanExecutionService` orchestrating ingestion -> deduplication -> matching -> storage -> output update.
+- [ ] 6.3 Implement scan concurrency lock (`ReentrantLock` / `AtomicBoolean`) to prevent overlap.
+- [ ] 6.4 Implement failure isolation (one failing source doesn't block remaining sources).
+- [ ] 6.5 Record `ScanRun` history with metrics (found, matched, review, rejected, execution time, errors).
+- [ ] 6.6 Write unit tests verifying schedule configuration and concurrency controls.
 
 ## Phase 7: REST APIs & Dashboard
-- [x] 7.1 Implement REST API endpoints:
+- [ ] 7.1 Implement REST API endpoints:
   - `GET /api/health`
   - `POST /api/scan/run`
   - `GET /api/scan/history`
@@ -76,13 +76,13 @@
   - `POST /api/resume/upload`
   - `GET /api/resume/profile`
   - `GET /api/config`
-- [x] 7.2 Implement Thymeleaf web dashboard with summary cards, job table, filters (score, status, location), and manual scan button.
-- [x] 7.3 Write controller integration tests using `MockMvc`.
+- [ ] 7.2 Implement Thymeleaf web dashboard with summary cards, job table, filters (score, status, location), and manual scan button.
+- [ ] 7.3 Write controller integration tests using `MockMvc`.
 
 ## Phase 8: Windows Automation & Documentation
-- [x] 8.1 Create `start.bat`, `stop.bat`, and `run-scan.bat` scripts for Windows.
-- [x] 8.2 Create `.env.example` with clear placeholders for credentials.
-- [x] 8.3 Write comprehensive documentation:
+- [ ] 8.1 Create `start.bat`, `stop.bat`, and `run-scan.bat` scripts for Windows.
+- [ ] 8.2 Create `.env.example` with clear placeholders for credentials.
+- [ ] 8.3 Write comprehensive documentation:
   - `docs/ARCHITECTURE.md`
   - `docs/DATABASE_DESIGN.md`
   - `docs/LINKEDIN_ALERT_SETUP.md`
@@ -90,5 +90,5 @@
   - `docs/WINDOWS_SCHEDULER_SETUP.md`
   - `docs/USER_GUIDE.md`
   - Root `README.md`
-- [x] 8.4 Perform end-to-end verification and Maven test suite run.
+- [ ] 8.4 Perform end-to-end verification and Maven test suite run.
 

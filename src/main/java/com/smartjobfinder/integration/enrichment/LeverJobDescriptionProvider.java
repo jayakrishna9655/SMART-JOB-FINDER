@@ -81,7 +81,7 @@ public class LeverJobDescriptionProvider implements JobDescriptionProvider {
                 return Optional.of(new DescriptionMatch(DescriptionSource.LEVER, posting.getJobDescription(),
                         posting.getOriginalUrl(), posting.getPostedAt(),
                         posting.getPostedAt() != null ? PostedDateSource.LEVER : null,
-                        posting.getLocation(), evidence));
+                        posting.getLocation(), evidence, posting.getExternalJobId()));
             }
         }
         if (failure != null) {

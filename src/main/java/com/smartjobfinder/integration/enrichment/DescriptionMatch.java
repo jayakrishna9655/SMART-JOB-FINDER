@@ -18,5 +18,6 @@ public record DescriptionMatch(DescriptionSource source,
                                LocalDateTime postedAt,
                                PostedDateSource postedAtSource,
                                String location,
-                               String evidence) {
+                               String evidence,
+                               String sourcePostingId) {
 }

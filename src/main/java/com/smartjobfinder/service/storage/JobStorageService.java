@@ -74,6 +74,9 @@ public class JobStorageService {
         job.setDescriptionStatus(dto.getDescriptionStatus());
         job.setDescriptionSource(dto.getDescriptionSource());
         job.setDescriptionSourceUrl(dto.getDescriptionSourceUrl());
+        job.setDescriptionSourcePostingId(dto.getDescriptionSourcePostingId());
+        job.setDescriptionRetrievedAt(dto.getDescriptionRetrievedAt());
+        job.setDescriptionMatchEvidence(dto.getDescriptionMatchEvidence());
         job.setEmailSnippet(dto.getEmailSnippet());
         job.setEmailReceivedAt(dto.getEmailReceivedAt());
         if (dto.getSource() == JobSourceType.LINKEDIN_EMAIL) {
@@ -89,6 +92,15 @@ public class JobStorageService {
             job.setDescriptionStatus(DescriptionStatus.DESCRIPTION_AVAILABLE);
             job.setDescriptionSource(dto.getDescriptionSource());
             job.setDescriptionSourceUrl(dto.getDescriptionSourceUrl());
+            if (dto.getDescriptionSourcePostingId() != null) {
+                job.setDescriptionSourcePostingId(dto.getDescriptionSourcePostingId());
+            }
+            if (dto.getDescriptionRetrievedAt() != null) {
+                job.setDescriptionRetrievedAt(dto.getDescriptionRetrievedAt());
+            }
+            if (dto.getDescriptionMatchEvidence() != null) {
+                job.setDescriptionMatchEvidence(dto.getDescriptionMatchEvidence());
+            }
         } else if (job.getDescriptionStatus() != DescriptionStatus.DESCRIPTION_AVAILABLE) {
             job.setDescriptionStatus(dto.getDescriptionStatus());
             if (dto.getJobDescription() != null && dto.getJobDescription().length()

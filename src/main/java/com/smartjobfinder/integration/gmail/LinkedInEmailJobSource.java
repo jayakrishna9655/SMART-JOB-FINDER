@@ -1,7 +1,6 @@
 package com.smartjobfinder.integration.gmail;
 
 import com.google.api.services.gmail.model.Message;
-import com.google.api.services.gmail.model.MessagePart;
 import com.google.api.services.gmail.model.MessagePartHeader;
 import com.smartjobfinder.dto.DiscoveredJobDto;
 import com.smartjobfinder.entity.ProcessedEmail;
@@ -14,7 +13,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -60,6 +58,11 @@ public class LinkedInEmailJobSource implements JobSourceProvider {
     private int skipped;
     private int fetched;
     private int processed;
+    private int ignoredNonJob;
+    private int jobsWithCompany;
+    private int jobsUnknownCompany;
+    private int titlesSeparated;
+    private int jobsWithLocation;
 
     public LinkedInEmailJobSource(GmailClientService gmailClientService,
                                   LinkedInEmailParser linkedInEmailParser,
@@ -94,10 +97,18 @@ public class LinkedInEmailJobSource implements JobSourceProvider {
     /** Marks emails PROCESSED now that their jobs are saved; emails with a failed job stay waiting. */
     @Override
     public void acknowledge(Set<String> failedSourceRefs) {
+        Map<String, String> reasons = new HashMap<>();
+        failedSourceRefs.forEach(ref -> reasons.put(ref, "A job from this email could not be saved"));
+        acknowledgeFailures(reasons);
+    }
+
+    @Override
+    public void acknowledgeFailures(Map<String, String> failureReasons) {
         for (ProcessedEmail email : fetchedEmails) {
-            if (failedSourceRefs.contains(email.getMessageId())) {
+            String reason = failureReasons.get(email.getMessageId());
+            if (reason != null) {
                 email.setAttemptCount(email.getAttemptCount() + 1);
-                email.moveTo(GmailMessageStatus.FAILED_RETRYABLE, "A job from this email could not be saved");
+                email.moveTo(GmailMessageStatus.FAILED_RETRYABLE, reason);
                 log.warn("Email ID {} had failed jobs and will be read again on the next scan.", email.getMessageId());
             } else {
                 email.moveTo(GmailMessageStatus.PROCESSED, null);
@@ -119,6 +130,11 @@ public class LinkedInEmailJobSource implements JobSourceProvider {
         scanRun.setGmailFullRequests(usage.fullMessageRequests());
         scanRun.setGmailQuotaUnits(usage.estimatedQuotaUnits());
         scanRun.setGmailRateLimitErrors(usage.rateLimitErrors());
+        scanRun.setEmailsIgnoredNonJob(ignoredNonJob);
+        scanRun.setJobsWithCompany(jobsWithCompany);
+        scanRun.setJobsUnknownCompany(jobsUnknownCompany);
+        scanRun.setJobsTitleSeparated(titlesSeparated);
+        scanRun.setJobsWithLocation(jobsWithLocation);
     }
 
     /**
@@ -132,6 +148,11 @@ public class LinkedInEmailJobSource implements JobSourceProvider {
         skipped = 0;
         fetched = 0;
         processed = 0;
+        ignoredNonJob = 0;
+        jobsWithCompany = 0;
+        jobsUnknownCompany = 0;
+        titlesSeparated = 0;
+        jobsWithLocation = 0;
         gmailClientService.resetUsage();
         if (!isEnabled()) {
             log.info("LinkedInEmailJobSource is disabled because Gmail OAuth is not yet configured.");
@@ -235,12 +256,17 @@ public class LinkedInEmailJobSource implements JobSourceProvider {
             LocalDateTime receivedAt = getReceivedDate(fullMessage);
             email.setReceivedAt(receivedAt);
 
-            String htmlContent = extractHtmlContent(fullMessage.getPayload());
-            if (htmlContent.isEmpty()) {
-                htmlContent = extractPlainTextContent(fullMessage.getPayload());
-            }
+            String htmlContent = GmailMessageBodies.bestBody(fullMessage.getPayload());
 
             List<DiscoveredJobDto> jobs = linkedInEmailParser.parseEmail(htmlContent, receivedAt);
+            if (jobs.isEmpty() && linkedInEmailParser.isJobAlertManagementNotice(email.getSubject(), htmlContent)) {
+                ignoredNonJob++;
+                email.moveTo(GmailMessageStatus.IGNORED_NON_JOB_ALERT, "LinkedIn job-alert management email; it lists no jobs");
+                processedEmailRepository.save(email);
+                log.info("Email ID {} ('{}') is a job-alert management email, not a job listing; ignored.",
+                        messageId, email.getSubject());
+                continue;
+            }
             if (jobs.isEmpty()) {
                 unreadableEmails++;
                 email.setAttemptCount(email.getAttemptCount() + 1);
@@ -261,12 +287,27 @@ public class LinkedInEmailJobSource implements JobSourceProvider {
                 if (seenJobIds.add(job.getExternalJobId())) {
                     job.setSourceRef(messageId);
                     allJobs.add(job);
+                    countExtraction(job);
                 }
             }
             log.info("Read email ID {} - Extracted {} jobs", messageId, jobs.size());
         }
         if (unreadableEmails > 0) {
             errors.add(unreadableEmails + " LinkedIn alert emails gave no jobs. See logs\\application.log.");
+        }
+    }
+
+    private void countExtraction(DiscoveredJobDto job) {
+        if (LinkedInEmailParser.UNKNOWN_COMPANY.equals(job.getCompany())) {
+            jobsUnknownCompany++;
+        } else {
+            jobsWithCompany++;
+        }
+        if (!LinkedInEmailParser.LAYOUT_LINK_TEXT.equals(job.getParseLayout())) {
+            titlesSeparated++;
+        }
+        if (!LinkedInEmailParser.UNKNOWN_LOCATION.equals(job.getLocation())) {
+            jobsWithLocation++;
         }
     }
 
@@ -301,35 +342,5 @@ public class LinkedInEmailJobSource implements JobSourceProvider {
             return LocalDateTime.ofInstant(Instant.ofEpochMilli(message.getInternalDate()), ZONE_KOLKATA);
         }
         return null;
-    }
-
-    private String extractHtmlContent(MessagePart part) {
-        if (part == null) return "";
-        if ("text/html".equalsIgnoreCase(part.getMimeType()) && part.getBody() != null && part.getBody().getData() != null) {
-            byte[] bytes = Base64.getUrlDecoder().decode(part.getBody().getData());
-            return new String(bytes, StandardCharsets.UTF_8);
-        }
-        if (part.getParts() != null) {
-            for (MessagePart subPart : part.getParts()) {
-                String result = extractHtmlContent(subPart);
-                if (!result.isEmpty()) return result;
-            }
-        }
-        return "";
-    }
-
-    private String extractPlainTextContent(MessagePart part) {
-        if (part == null) return "";
-        if ("text/plain".equalsIgnoreCase(part.getMimeType()) && part.getBody() != null && part.getBody().getData() != null) {
-            byte[] bytes = Base64.getUrlDecoder().decode(part.getBody().getData());
-            return new String(bytes, StandardCharsets.UTF_8);
-        }
-        if (part.getParts() != null) {
-            for (MessagePart subPart : part.getParts()) {
-                String result = extractPlainTextContent(subPart);
-                if (!result.isEmpty()) return result;
-            }
-        }
-        return "";
     }
 }

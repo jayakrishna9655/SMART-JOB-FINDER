@@ -23,7 +23,7 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
     @EntityGraph(attributePaths = "skillMatches")
     Optional<JobPosting> findById(Long id);
 
-    List<JobPosting> findByNormalizedUrl(String normalizedUrl);
+    List<JobPosting> findByNormalizedUrlHash(String normalizedUrlHash);
 
     @Query("SELECT j FROM JobPosting j WHERE LOWER(j.company) = LOWER(:company) AND LOWER(j.title) = LOWER(:title) AND LOWER(j.location) = LOWER(:location)")
     List<JobPosting> findByCompanyTitleLocation(@Param("company") String company,
@@ -36,6 +36,15 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
     List<JobPosting> findByMatchScoreGreaterThanEqualOrderByMatchScoreDesc(BigDecimal minimumScore);
 
     long countByMatchStatus(MatchStatus matchStatus);
+
+    long countBySource(String source);
+
+    long countBySourceAndCompany(String source, String company);
+
+    long countBySourceAndLocation(String source, String location);
+
+    @Query("SELECT COUNT(j) FROM JobPosting j WHERE j.source = :source AND (j.title LIKE :separator OR LOWER(j.title) LIKE '%actively recruiting%' OR LOWER(j.title) LIKE '%easy apply%')")
+    long countMergedTitles(@Param("source") String source, @Param("separator") String separator);
 
     List<JobPosting> findByDescriptionStatusNotAndMatchStatusNot(DescriptionStatus descriptionStatus, MatchStatus matchStatus);
 

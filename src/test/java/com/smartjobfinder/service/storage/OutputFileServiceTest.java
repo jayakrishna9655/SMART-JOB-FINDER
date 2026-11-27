@@ -176,7 +176,7 @@ class OutputFileServiceTest {
         String content = Files.readString(summaryFile);
         assertTrue(content.contains("SMART JOB FINDER — SCAN RUN SUMMARY"));
         assertTrue(content.contains("Scan Run ID:        101"));
-        assertTrue(content.contains("Discovered Jobs:    15"));
+        assertTrue(content.contains("Discovered (scan):  15"));
         assertTrue(content.contains("Qualified (>= 90%): 2"));
     }
 }

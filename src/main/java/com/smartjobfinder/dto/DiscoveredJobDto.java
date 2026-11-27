@@ -25,9 +25,13 @@ public class DiscoveredJobDto {
     private DescriptionStatus descriptionStatus = DescriptionStatus.PENDING_ENRICHMENT;
     private DescriptionSource descriptionSource;
     private String descriptionSourceUrl;
+    private String descriptionSourcePostingId;
+    private LocalDateTime descriptionRetrievedAt;
+    private String descriptionMatchEvidence;
     private String emailSnippet;
     private LocalDateTime emailReceivedAt;
     private PostedDateSource postedAtSource;
+    private String parseLayout;
     private String sourceRef;
 
     public DiscoveredJobDto() {
@@ -193,5 +197,37 @@ public class DiscoveredJobDto {
 
     public void setPostedAtSource(PostedDateSource postedAtSource) {
         this.postedAtSource = postedAtSource;
+    }
+
+    public String getParseLayout() {
+        return parseLayout;
+    }
+
+    public void setParseLayout(String parseLayout) {
+        this.parseLayout = parseLayout;
+    }
+
+    public String getDescriptionSourcePostingId() {
+        return descriptionSourcePostingId;
+    }
+
+    public void setDescriptionSourcePostingId(String descriptionSourcePostingId) {
+        this.descriptionSourcePostingId = descriptionSourcePostingId;
+    }
+
+    public LocalDateTime getDescriptionRetrievedAt() {
+        return descriptionRetrievedAt;
+    }
+
+    public void setDescriptionRetrievedAt(LocalDateTime descriptionRetrievedAt) {
+        this.descriptionRetrievedAt = descriptionRetrievedAt;
+    }
+
+    public String getDescriptionMatchEvidence() {
+        return descriptionMatchEvidence;
+    }
+
+    public void setDescriptionMatchEvidence(String descriptionMatchEvidence) {
+        this.descriptionMatchEvidence = descriptionMatchEvidence;
     }
 }

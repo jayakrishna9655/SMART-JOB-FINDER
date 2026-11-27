@@ -78,7 +78,7 @@ public class GreenhouseJobDescriptionProvider implements JobDescriptionProvider 
                 return Optional.of(new DescriptionMatch(DescriptionSource.GREENHOUSE, posting.getJobDescription(),
                         posting.getOriginalUrl(), posting.getPostedAt(),
                         posting.getPostedAt() != null ? PostedDateSource.GREENHOUSE : null,
-                        posting.getLocation(), evidence));
+                        posting.getLocation(), evidence, posting.getExternalJobId()));
             }
         }
         if (failure != null) {

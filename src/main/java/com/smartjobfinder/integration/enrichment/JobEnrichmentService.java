@@ -7,6 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -79,8 +81,8 @@ public class JobEnrichmentService {
                     postingWithoutDescription = true;
                     continue;
                 }
-                apply(job, found);
                 boolean alreadySaved = provider.getSource() == DescriptionSource.MANUAL;
+                apply(job, found, alreadySaved);
                 log.info("Description for '{}' at '{}' found through {} ({}).",
                         job.getTitle(), job.getCompany(), found.source(), found.evidence());
                 return new EnrichmentResult(found.source(), alreadySaved);
@@ -97,11 +99,19 @@ public class JobEnrichmentService {
         return EnrichmentResult.NOT_FOUND;
     }
 
-    private void apply(DiscoveredJobDto job, DescriptionMatch found) {
+    private void apply(DiscoveredJobDto job, DescriptionMatch found, boolean alreadySaved) {
         job.setJobDescription(found.description().trim());
         job.setDescriptionStatus(DescriptionStatus.DESCRIPTION_AVAILABLE);
         job.setDescriptionSource(found.source());
         job.setDescriptionSourceUrl(found.sourceUrl());
+        job.setDescriptionSourcePostingId(found.sourcePostingId());
+        job.setDescriptionMatchEvidence(
+                found.evidence() != null && found.evidence().length() > 255
+                        ? found.evidence().substring(0, 255)
+                        : found.evidence());
+        if (!alreadySaved) {
+            job.setDescriptionRetrievedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
+        }
         // A date the source states replaces a missing or unverified one
         boolean hasVerifiedDate = job.getPostedAt() != null && job.getPostedAtSource() != null && job.getPostedAtSource().isVerified();
         if (!hasVerifiedDate && found.postedAt() != null && found.postedAtSource() != null) {

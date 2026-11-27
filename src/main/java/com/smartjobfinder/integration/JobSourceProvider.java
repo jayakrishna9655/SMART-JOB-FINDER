@@ -6,6 +6,7 @@ import com.smartjobfinder.enums.JobSourceType;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public interface JobSourceProvider {
@@ -32,6 +33,10 @@ public interface JobSourceProvider {
 
     /** Called once fetched jobs are handled; jobs whose source ref failed must come back on the next scan. */
     default void acknowledge(Set<String> failedSourceRefs) {
+    }
+
+    default void acknowledgeFailures(Map<String, String> failureReasons) {
+        acknowledge(failureReasons.keySet());
     }
 }
 

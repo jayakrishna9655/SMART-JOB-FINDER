@@ -4,6 +4,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class UrlNormalizationUtilsTest {
 
@@ -63,5 +65,19 @@ class UrlNormalizationUtilsTest {
     void testHtmlKeepsLines() {
         assertEquals("Requirements\nJava\nSpring Boot",
                 HtmlTextUtils.toPlainText("<p>Requirements</p><ul><li>Java</li><li>Spring   Boot</li></ul>"));
+    }
+
+    @Test
+    @DisplayName("Should compute deterministic 64-char SHA-256 hex hashes for long URLs")
+    void testSha256Hex() {
+        assertNull(UrlNormalizationUtils.sha256Hex(null));
+        String longUrlA = "https://www.linkedin.com/jobs/view/4028912345?" + "a=1&".repeat(300);
+        String longUrlB = longUrlA + "extra=2";
+        String hashA = UrlNormalizationUtils.sha256Hex(longUrlA);
+        String hashB = UrlNormalizationUtils.sha256Hex(longUrlB);
+
+        assertEquals(64, hashA.length());
+        assertEquals(hashA, UrlNormalizationUtils.sha256Hex(longUrlA));
+        assertNotEquals(hashA, hashB);
     }
 }
