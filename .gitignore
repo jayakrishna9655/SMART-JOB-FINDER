@@ -53,3 +53,6 @@ output/
 *backup*.sql
 *-result.txt
 
+
+### Local output backups (personal job data) ###
+backups/
